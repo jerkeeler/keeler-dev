@@ -45,7 +45,9 @@ const { Content } = await render(entry);
         <p class="mb-1 text-gray-700 dark:text-gray-300">{formatPostDate(date)}</p>
 
         <div class="leading-none flex flex-row flex-wrap">
-          {tags.map((tag) => <Tag tag={tag} />)}
+          {tags.map((tag) => (
+            <Tag tag={tag} />
+          ))}
         </div>
       </div>
 
@@ -58,14 +60,12 @@ const { Content } = await render(entry);
       <Content />
     </div>
 
-    {
-      issueNumber !== undefined && (
-        <>
-          <hr class="my-8 border-gray-300 dark:border-gray-600" />
-          <Comments issueNumber={issueNumber} />
-        </>
-      )
-    }
+    {issueNumber !== undefined && (
+      <>
+        <hr class="my-8 border-gray-300 dark:border-gray-600" />
+        <Comments issueNumber={issueNumber} />
+      </>
+    )}
   </article>
 </Layout>
 
