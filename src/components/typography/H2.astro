@@ -5,14 +5,12 @@ export interface Props {
 const { id } = Astro.props;
 ---
 
-{
-  id ? (
-    <h2 class="text-3xl mb-4 font-bold" id={id}>
-      <slot />
-    </h2>
-  ) : (
-    <h2 class="text-3xl mb-4 font-bold">
-      <slot />
-    </h2>
-  )
-}
+{id ? (
+  <h2 class="text-3xl mb-4 font-bold" id={id}>
+    <slot />
+  </h2>
+) : (
+  <h2 class="text-3xl mb-4 font-bold">
+    <slot />
+  </h2>
+)}

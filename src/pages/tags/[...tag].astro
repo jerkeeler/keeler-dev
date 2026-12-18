@@ -29,10 +29,10 @@ taggedPosts.forEach((post) => {
 
 <Layout title={tag} description={`Keeler's posts related to ${tag}`}>
   <H1>Posts ({tag})</H1>
-  {
-    Object.keys(years)
-      .sort()
-      .reverse()
-      .map((year) => <ArchiveList year={year} posts={years[year]} />)
-  }
+  {Object.keys(years)
+    .sort()
+    .reverse()
+    .map((year) => (
+      <ArchiveList year={year} posts={years[year]} />
+    ))}
 </Layout>
