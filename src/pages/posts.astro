@@ -21,12 +21,14 @@ postEntries.forEach((post) => {
 <Layout title="posts" description="List of all of Keeler's blog posts.">
   <H1>Posts</H1>
   <div class="my-4">
-    {tags.map((tag) => <Tag tag={tag} />)}
+    {tags.map((tag) => (
+      <Tag tag={tag} />
+    ))}
   </div>
-  {
-    Object.keys(years)
-      .sort()
-      .reverse()
-      .map((year) => <ArchiveList year={year} posts={years[year]} />)
-  }
+  {Object.keys(years)
+    .sort()
+    .reverse()
+    .map((year) => (
+      <ArchiveList year={year} posts={years[year]} />
+    ))}
 </Layout>

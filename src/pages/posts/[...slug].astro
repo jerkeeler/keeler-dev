@@ -39,7 +39,9 @@ const { Content } = await render(entry);
   <p class="mb-1 text-gray-700">{formatPostDate(date)}</p>
 
   <div class="leading-none flex flex-row flex-wrap">
-    {tags.map((tag) => <Tag tag={tag} />)}
+    {tags.map((tag) => (
+      <Tag tag={tag} />
+    ))}
   </div>
 
   <article

@@ -21,6 +21,8 @@ const { post } = Astro.props;
     </span>
   </p>
   <div class="flex flex-row flex-wrap">
-    {post.data.tags.map((tag) => <Tag tag={tag} />)}
+    {post.data.tags.map((tag) => (
+      <Tag tag={tag} />
+    ))}
   </div>
 </li>
