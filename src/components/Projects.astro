@@ -17,6 +17,29 @@ import Section from './Section.astro';
   <H2 id="projects">Projects</H2>
 
   <Project>
+    <ProjectLogo img={AoestatsLogo} alt="Aoestats logo" />
+    <ProjectDescription>
+      <P
+        ><B><Link to="https://aoestats.io">aoestats.io</Link></B></P
+      >
+      <P>
+        aoestats.io turns ranked <Link to="https://www.ageofempires.com/">Age of Empires II</Link> matches into
+        civilization rankings, head-to-head records, and charts of how pick rates and win rates change with each patch.
+      </P>
+      <P>
+        The code can be found <Link to="https://github.com/jerkeeler/aoestats-next">on GitHub</Link>. Python workers
+        collect matches using <Link to="https://docs.celeryq.dev/">Celery</Link> and
+        <Link to="https://redis.io/">Redis</Link>, then store them in
+        <Link to="https://www.postgresql.org/">PostgreSQL</Link> through
+        <Link to="https://www.sqlalchemy.org/">SQLAlchemy</Link>. The frontend is written with
+        <Link to="https://svelte.dev/">Svelte</Link> and <Link to="https://svelte.dev/docs/kit">SvelteKit</Link>.
+        Everything runs in <Link to="https://www.docker.com/">Docker</Link> behind
+        <Link to="https://caddyserver.com/">Caddy</Link>.
+      </P>
+    </ProjectDescription>
+  </Project>
+
+  <Project>
     <ProjectLogo img={AomstatsLogo} alt="Aomstats logo" />
     <ProjectDescription>
       <P
@@ -27,22 +50,6 @@ import Section from './Section.astro';
         aomstats.io is a website that tracks God win rates and players stats for
         <Link to="https://www.ageofempires.com/games/aom/age-of-mythology-retold/">Age of Mythology: Retold</Link>. It
         is written using Python on the backend for data munging and scrapping. It uses Svelte and SvelteKit on frontend.
-      </P>
-    </ProjectDescription>
-  </Project>
-
-  <Project>
-    <ProjectLogo img={AoestatsLogo} alt="Aoestats logo" />
-    <ProjectDescription>
-      <P
-        ><B><Link to="https://aoestats.io">aoestats.io</Link></B></P
-      >
-      <P>
-        aoestats.io is a website I created that periodically, and automatically, calculates statistics for the
-        <Link to="https://www.ageofempires.com/">Age of Empires II</Link>
-        video game. The backend and stats code is written with Python and Django. Stats are calculated daily. The
-        frontend is written with <Link to="https://vuejs.org/">Vue</Link> and <Link to="https://nuxt.com/">Nuxt</Link>.
-        The site is hosted on a <Link to="https://www.hetzner.com/">Hetzner</Link> VPS.
       </P>
     </ProjectDescription>
   </Project>
