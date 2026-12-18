@@ -1,5 +1,5 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 
 import H1 from '../../components/typography/H1.astro';
 import Layout from '../../layouts/Layout.astro';
@@ -11,7 +11,7 @@ export async function getStaticPaths() {
   const postEntries = await getCollection('posts', ({ data }) => !data.draft || import.meta.env.DEV);
 
   return postEntries.map((entry) => ({
-    params: { slug: entry.slug },
+    params: { slug: entry.id },
     props: { entry, data: entry.data },
   }));
 }
@@ -30,7 +30,7 @@ const {
   entry,
   data: { title, description, tags, date },
 } = Astro.props;
-const { Content } = await entry.render();
+const { Content } = await render(entry);
 ---
 
 <Layout title={title} description={description}>
