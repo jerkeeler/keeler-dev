@@ -19,7 +19,6 @@
     "astro": "^7.5.2",
     "classnames": "^2.5.1",
     "dayjs": "^1.11.23",
-    "node-fetch": "^3.3.2",
     "rehype-figure": "^1.0.1",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
