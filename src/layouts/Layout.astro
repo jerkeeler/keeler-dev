@@ -1,6 +1,7 @@
 ---
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
+import '../styles/global.css';
 
 export interface Props {
   title: string;
@@ -35,9 +36,9 @@ const fullTitle = `Keeler - ${title}`;
 
   <body>
     <div class="flex justify-center min-h-screen text-gray-800">
-      <div class="w-full max-w-screen-lg flex-grow flex flex-col md:flex-row-reverse p-4">
+      <div class="w-full max-w-(--breakpoint-lg) grow flex flex-col md:flex-row-reverse p-4">
         <Navbar />
-        <div class="flex-grow overflow-auto md:mr-40">
+        <div class="grow overflow-auto md:mr-40">
           <main><slot /></main>
           <Footer />
         </div>
