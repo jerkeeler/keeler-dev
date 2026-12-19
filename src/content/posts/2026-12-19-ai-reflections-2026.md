@@ -5,6 +5,7 @@ title: 'Reflections on AI in 2026'
 description: 'How I used AI at the start of 2026, how I use it today, what I see on the ground as an engineer, and the uncertainty it instills in me.'
 draft: false
 tags: ['ai', 'programming', 'reflections']
+issueNumber: 25
 ---
 
 As the year winds down, it's hard not to reflect on the rapid progress in AI (more specifically, in large language models, LLMs). It is wild to see the results of my early vibe coding on [tools.keeler.dev](https://tools.keeler.dev/tools/sun-angle-compass/). The web tools work, but they are clunky. They're artifacts of a nascent developer. They get the job done, but, as some folks like to say, they lack ["taste"](https://notashelf.dev/posts/taste-is-all-thats-left). Still, at the time, this was astonishing to me. I had the ability to create and deploy a new application from my phone. It was magic. However, the models still had their limitations. They didn't understand performance, they were using old packages, the graphics were OK but not great, and I couldn't trust them not to leave gaping security holes.
