@@ -34,6 +34,12 @@ For a test, use `onboarding@resend.dev` as the sender and your own [Resend accou
 
 Missing settings disable delivery. If delivery fails, the function logs the failure and keeps the like. It does not retry or send alerts for earlier likes.
 
+## Comment notifications
+
+The blog posts comments directly to GitHub issues. The Create Comment Issues workflow opens new threads as the owner of `COMMENT_ISSUES_PAT` so GitHub [subscribes the author](https://docs.github.com/en/subscriptions-and-notifications/concepts/about-notifications#default-subscriptions). Give that token permission to create issues and push the issue numbers to the repository.
+
+For email delivery, enable **Email** under **Participating, @mentions and custom** in [GitHub notification settings](https://github.com/settings/notifications). For existing [blog issues](https://github.com/jerkeeler/keeler-dev/issues?q=is%3Aissue%20label%3Ablog-comments), use **Subscribe** on each thread.
+
 ## Images
 
 Make sure images are in a reasonable format before adding them to the website. Both for git reasons (not great with large binaries) and to reduce bandwidth usage. I would suggest using [ImageMagick](https://imagemagick.org/script/mogrify.php) and a command like:
