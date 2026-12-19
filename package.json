@@ -10,7 +10,8 @@
     "astro": "astro",
     "format": "prettier --write .",
     "check": "astro check",
-    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "pretest": "node scripts/generate-valid-slugs.js",
+    "test": "node --experimental-strip-types --test 'src/**/*.test.ts' 'netlify/*.test.ts'",
     "prepare": "husky || true"
   },
   "dependencies": {
