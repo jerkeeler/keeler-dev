@@ -2,8 +2,8 @@
 slug: 'ai-reflections-2026'
 date: 2026-12-19
 title: 'Reflections on AI in 2026'
-description: ''
-draft: true
+description: 'How I used AI at the start of 2026, how I use it today, what I see on the ground as an engineer, and the uncertainty it instills in me.'
+draft: false
 tags: ['ai', 'programming', 'reflections']
 ---
 
