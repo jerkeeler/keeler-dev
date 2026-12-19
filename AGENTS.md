@@ -24,7 +24,7 @@
 
 ## Testing Guidelines
 
-- No automated test framework is configured yet. If you add tests, document the command in `package.json` and update this file.
+- `npm test` generates the post slug list and runs Node's test runner. Keep function tests in `netlify/*.test.ts` outside the deployed functions directory.
 
 ## Commit & Pull Request Guidelines
 

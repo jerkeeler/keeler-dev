@@ -16,6 +16,23 @@ All commands are run from the root of the project, from a terminal:
 | `npm run preview`         | Preview your build locally, before deploying     |
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
+| `npm test`                | Run the unit tests                               |
+
+## Like notifications
+
+The production `like` function sends one email per IP address per post, on the first like. It uses the existing IP record to deduplicate clicks. The email includes the post link and total likes. Resend never receives the visitor's IP address or its hash.
+
+Set these production variables in [Netlify](https://app.netlify.com/projects/keeler-dev/configuration/env) with access for Functions, then redeploy.
+
+| Variable          | Value                                                                      |
+| ----------------- | -------------------------------------------------------------------------- |
+| `RESEND_API_KEY`  | A secret [Resend API key](https://resend.com/api-keys) with sending access |
+| `LIKE_EMAIL_FROM` | A sender on a [verified domain](https://resend.com/domains)                |
+| `LIKE_EMAIL_TO`   | The inbox that should receive alerts                                       |
+
+For a test, use `onboarding@resend.dev` as the sender and your own [Resend account email](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) as the recipient.
+
+Missing settings disable delivery. If delivery fails, the function logs the failure and keeps the like. It does not retry or send alerts for earlier likes.
 
 ## Images
 
