@@ -1,5 +1,5 @@
 # SETUP REQUIRED:
-# 1. Create a GitHub PAT with `public_repo` scope
+# 1. Create a GitHub PAT with `public_repo` scope under the blog owner's account
 # 2. Add it as a repository secret named COMMENT_ISSUES_PAT
 # 3. Create a "blog-comments" label on the repository
 name: Create Comment Issues
@@ -22,7 +22,8 @@ jobs:
       - run: npm ci
       - run: node scripts/create-comment-issues.js
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # GitHub subscribes the issue author to new comments.
+          GITHUB_TOKEN: ${{ secrets.COMMENT_ISSUES_PAT }}
           GITHUB_REPOSITORY: ${{ github.repository }}
       - name: Commit and push if changed
         run: |
