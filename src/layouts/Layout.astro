@@ -41,19 +41,21 @@ const fullTitle = `${title} - Keeler`;
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
-    <script>
+    <!-- Privacy-friendly analytics by Plausible -->
+    <script async src="https://plausible.io/js/pa-SqKcHWZ9zfyHefLGNiQNO.js"></script>
+    <script is:inline>
       window.plausible =
         window.plausible ||
         function () {
-          (window.plausible.q = window.plausible.q || []).push(arguments);
+          (plausible.q = plausible.q || []).push(arguments);
         };
+      plausible.init =
+        plausible.init ||
+        function (options) {
+          plausible.o = options || {};
+        };
+      plausible.init();
     </script>
-    <script
-      defer
-      data-domain="keeler.dev"
-      data-api="https://plausible.aomstats.io/api/event"
-      src="https://plausible.aomstats.io/js/script.js"
-    ></script>
   </head>
 
   <body class="bg-white dark:bg-gray-900">
