@@ -43,7 +43,7 @@ class Storage:
             "R2_BUCKET",
         ]
         if missing := [n for n in names if not os.getenv(n)]:
-            raise click.ClickException(f"Set {', '.join(missing)} in cli/.env")
+            raise click.ClickException(f"Set {', '.join(missing)} in photos-cli/.env")
         self.bucket = os.environ["R2_BUCKET"]
         self.client = boto3.client(
             "s3",

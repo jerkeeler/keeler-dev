@@ -13,7 +13,7 @@ from photos import catalog, cli, storage
 
 @pytest.fixture
 def run(tmp_path, monkeypatch):
-    project = tmp_path / "cli"
+    project = tmp_path / "photos-cli"
     project.mkdir()
     (project / "pending.json").write_text("{}")
     monkeypatch.setattr(catalog, "PROJECT", project)
@@ -190,7 +190,7 @@ def test_env_and_credentials(run, monkeypatch):
         "R2_SECRET_ACCESS_KEY",
     ):
         monkeypatch.delenv(key, raising=False)
-    assert "cli/.env" in run("verify", failure=True)
+    assert "photos-cli/.env" in run("verify", failure=True)
     (catalog.PROJECT / ".env").write_text(
         "R2_ACCOUNT_ID=test\nR2_ACCESS_KEY_ID=id\nR2_SECRET_ACCESS_KEY=secret\nR2_BUCKET=photos\n"
     )

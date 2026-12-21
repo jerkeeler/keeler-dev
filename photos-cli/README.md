@@ -1,6 +1,6 @@
 # Photo albums
 
-Run these commands from `cli/`. The CLI writes JSON to `../src/content/` and uploads photos directly to Cloudflare R2. Astro builds the gallery from Git. Netlify needs no R2 credentials.
+Run these commands from `photos-cli/`. The CLI writes JSON to `../src/content/` and uploads photos directly to Cloudflare R2. Astro builds the gallery from Git. Netlify needs no R2 credentials.
 
 ## Install
 
@@ -20,7 +20,7 @@ If Homebrew keeps `jpegtran` off your PATH, run `fish_add_path (brew --prefix jp
 ## Configure R2 after review
 
 1. Create a dedicated R2 Standard bucket. Connect [images.keeler.dev as its public custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/). Leave r2.dev disabled.
-2. Create [S3 credentials](https://developers.cloudflare.com/r2/api/tokens/) with Object Read & Write access limited to that bucket. Put the account ID, access key ID, secret access key and bucket name in `cli/.env`. The CLI uses python-dotenv. Shell variables take precedence. Never commit credentials.
+2. Create [S3 credentials](https://developers.cloudflare.com/r2/api/tokens/) with Object Read & Write access limited to that bucket. Put the account ID, access key ID, secret access key and bucket name in `photos-cli/.env`. The CLI uses python-dotenv. Shell variables take precedence. Never commit credentials.
 3. Set the bucket's [CORS policy](https://developers.cloudflare.com/r2/buckets/cors/) so the download button can fetch the original. The following policy allows production. Add your local Astro origin when testing real downloads locally.
 
 ```json
@@ -74,7 +74,7 @@ uv run photos remove longwood-gardens DSC_0042.jpg a8f32c91d842
 uv run photos delete b71e28f93c12
 ```
 
-Use exact filenames, IDs or unique hash prefixes. Ambiguous names abort the batch. `remove` affects one album. `delete` affects every album. Both prompt before writing. The last removal queues the photo in `cli/pending.json` and removes its metadata. Reimporting the source cancels the queued deletion.
+Use exact filenames, IDs or unique hash prefixes. Ambiguous names abort the batch. `remove` affects one album. `delete` affects every album. Both prompt before writing. The last removal queues the photo in `photos-cli/pending.json` and removes its metadata. Reimporting the source cancels the queued deletion.
 
 Commit and deploy those changes together. After production updates, run these commands from the current checkout.
 

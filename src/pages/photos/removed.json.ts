@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import pending from '../../../cli/pending.json';
+import pending from '../../../photos-cli/pending.json';
 
 // Only acknowledge a removal in a build that no longer references the photo.
 export async function GET() {
