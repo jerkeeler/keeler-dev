@@ -10,7 +10,7 @@ from click.testing import CliRunner
 from moto import mock_aws
 from PIL import Image
 
-from photos import catalog, cli, storage
+from photos import catalog, cli, images, storage
 
 
 @pytest.fixture
@@ -87,12 +87,32 @@ def test_private_metadata_and_sizes(run, tmp_path, s3, ext):
         body = s3.get_object(Bucket="photos", Key=key)["Body"].read()
         assert b"SECRET" not in body and b"GPS" not in body
         with Image.open(BytesIO(body)) as output:
-            assert set(output.getexif()) <= {274}
+            tags = dict(output.getexif())
+            orientation = tags.pop(274, None)
+            assert orientation == (
+                6 if ext == "jpg" and variant == "original" else None
+            )
+            assert tags == images.CREDIT
             if ext == "jpg" and variant == "original":
                 assert output.tobytes() == Image.open(path).tobytes()
     assert "alt" not in photo
     for args in [(), ("--local",)]:
         assert run("verify", *args) == "Verified 1 photos, 0 pending deletions\n"
+
+
+def test_credit_replaces_source_author_and_keeps_16_bit_png(tmp_path):
+    source = tmp_path / "source.png"
+    exif = piexif.dump({"0th": {315: b"Someone Else", 33432: b"Someone Else"}})
+    Image.new("I;16", (12, 9), 4097).save(source, exif=exif)
+    output = tmp_path / "output"
+    output.mkdir()
+    _, files = images.generate(source, output, None)
+    assert files.keys() == {"original", "thumbnail", "preview"}
+    for path in files.values():
+        with Image.open(path) as image:
+            assert dict(image.getexif()) == images.CREDIT
+    with Image.open(files["original"]) as image:
+        assert image.getpixel((0, 0)) == 4097
 
 
 def test_strict_verify_requires_captions_and_still_checks_storage(run, tmp_path, s3):
