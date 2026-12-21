@@ -56,7 +56,9 @@ Keep the source files outside this repository. The CLI never edits them. It hash
 
 The CLI discards source names. The lightbox download uses `<id>-original.<ext>`. Edit `src/content/photos/<id>.json` to add `alt` and fill in the optional `"caption": ""` field. An empty caption leaves the lightbox text blank. Check capture times and camera details before committing. The CLI reads the EXIF capture time, assumes UTC when the offset is missing, and uses `--date` if the timestamp is missing or invalid. Date sorts fall back to upload time.
 
-Edit `src/content/albums/<slug>.json` to change `title`, `description`, `draft`, `cover` or `sort`. A cover must be an ID in the album. Otherwise omit the field to use the first displayed photo. The index sorts albums by creation date, newest first.
+To order the album index, list album slugs in `src/content/album-order.json`, for example `["longwood-gardens", "favorites"]`. The index shows these albums first, then appends unlisted albums by creation date, newest first. It skips missing slugs and repeats. Use `[]` to show all albums newest first.
+
+Edit `src/content/albums/<slug>.json` to change `title`, `description`, `draft`, `cover` or `sort`. A cover must be an ID in the album. Otherwise omit the field to use the first displayed photo.
 
 | Sort               | Display order                            |
 | ------------------ | ---------------------------------------- |

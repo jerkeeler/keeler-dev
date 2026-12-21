@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { albumSchema, downloadName, imageUrl, orderedPhotos, photoSchema, recentPhotos } from './photos.ts';
+import { albumSchema, cameraSettings, orderedAlbums, orderedPhotos, photoSchema, recentPhotos } from './photos.ts';
+import { downloadName, imageUrl } from './photoUrls.ts';
 
 const image = { width: 320, height: 240, bytes: 7000, format: 'webp' };
 function photo(id: string, uploadedAt: string, takenAt?: string) {
@@ -20,6 +21,18 @@ const b = photo('bbbbbbbbbbbb', '2026-01-01T01:00:00Z', '2025-01-01');
 const c = photo('cccccccccccc', '2025-05-01T01:00:00Z');
 const photos = new Map([c, b, a].map((entry) => [entry.id, entry]));
 const album = { title: 'Gardens', createdAt: '2026-01-01', photos: [a.id, c.id, b.id] };
+
+test('the album index lists selected slugs first and appends the rest in their existing order', () => {
+  const albums = ['newest', 'gardens', 'trails', 'favorites'].map((id) => ({ id }));
+  const order = ['favorites', 'missing', 'gardens', 'favorites'];
+  assert.deepEqual(
+    orderedAlbums(albums, order).map((a) => a.id),
+    ['favorites', 'gardens', 'newest', 'trails']
+  );
+  assert.deepEqual(orderedAlbums(albums, []), albums);
+  assert.deepEqual(orderedAlbums([], order), []);
+  assert.equal(albums[0].id, 'newest');
+});
 
 test('recent photos use capture time, fall back to upload time and link shared photos once', () => {
   const gardens = { id: 'gardens', title: 'Gardens', photos: [a, b], draft: false };
@@ -68,16 +81,51 @@ test('R2 paths are independent of the album and caption', () => {
 });
 
 test('downloads use the content ID, variant and correct extension', () => {
-  assert.equal(downloadName(a, 'original'), 'aaaaaaaaaaaa-original.jpg');
-  assert.equal(downloadName(a, 'preview'), 'aaaaaaaaaaaa-preview.webp');
-  assert.equal(downloadName(a, 'thumbnail'), 'aaaaaaaaaaaa-thumbnail.webp');
+  assert.equal(downloadName(imageUrl(a, 'original')), 'aaaaaaaaaaaa-original.jpg');
+  assert.equal(downloadName(imageUrl(a, 'preview')), 'aaaaaaaaaaaa-preview.webp');
+  assert.equal(downloadName(imageUrl(a, 'thumbnail')), 'aaaaaaaaaaaa-thumbnail.webp');
+  assert.equal(
+    downloadName('https://images.keeler.dev/photos/dfc973da43ee/original.jpg?v=1'),
+    'dfc973da43ee-original.jpg'
+  );
   for (const format of ['png', 'webp'] as const) {
     const photo = { ...a, original: { ...a.original, format } };
-    assert.equal(downloadName(photo, 'original'), `aaaaaaaaaaaa-original.${format}`);
+    assert.equal(downloadName(imageUrl(photo, 'original')), `aaaaaaaaaaaa-original.${format}`);
   }
 });
 
 test('captions default to empty and accept manual edits', () => {
   assert.equal(a.caption, '');
   assert.equal(photoSchema.parse({ ...a, caption: 'Pink tulips' }).caption, 'Pink tulips');
+});
+
+test('camera settings clean padded labels and format exposure values for the lightbox', () => {
+  assert.deepEqual(
+    cameraSettings({
+      camera: 'OM-5MarkII   ',
+      lens: 'OM 12-45mm F4.0\0\0',
+      focalLength: '45.0',
+      aperture: '5.0',
+      shutterSpeed: '0.0125',
+      iso: '800',
+    }),
+    [
+      ['Camera', 'OM-5MarkII'],
+      ['Lens', 'OM 12-45mm F4.0'],
+      ['Focal length', '45 mm'],
+      ['Aperture', 'f/5'],
+      ['Shutter speed', '1/80 s'],
+      ['ISO', '800'],
+    ]
+  );
+});
+
+test('camera settings omit missing, invalid and unlisted fields', () => {
+  assert.deepEqual(cameraSettings({ shutterSpeed: '0.4' }), [['Shutter speed', '0.4 s']]);
+  assert.deepEqual(cameraSettings(), []);
+  assert.deepEqual(cameraSettings({ camera: ' ', iso: '0', gps: 'private', aperture: 'unknown' }), []);
+  assert.deepEqual(cameraSettings({ shutterSpeed: '2.5', focalLength: '30.2' }), [
+    ['Focal length', '30.2 mm'],
+    ['Shutter speed', '2.5 s'],
+  ]);
 });

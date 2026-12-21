@@ -1,10 +1,12 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import H1 from '../../components/typography/H1.astro';
+import albumOrder from '../../content/album-order.json';
 import { albums } from '../../gallery';
+import { orderedAlbums } from '../../photos';
 import PhotoPreview from '../../components/photos/PhotoPreview.astro';
 
-const entries = await albums();
+const entries = orderedAlbums(await albums(), albumOrder);
 ---
 
 <Layout title="Photos" description="Photo albums by Jeremy Keeler.">

@@ -6,6 +6,8 @@ Publish albums at `/photos` and `/photos/<slug>` without growing Git history wit
 
 ## Plan
 
+- Order the album index by slug in `src/content/album-order.json`. Append unlisted albums newest first without changing the order of photos or the homepage selection.
+- Derive download names from the R2 URL. Show a lightbox info button beside zoom for photos with camera settings. Display only the camera, lens, focal length, aperture, shutter speed and ISO when available.
 - Store one JSON file per photo and one per album in separate Astro content collections. Identify the source by SHA-256 and use a unique prefix of at least 12 characters as its ID. Derive URLs from the ID so changing album membership never moves an image.
 - Keep manual order by default. Append imports in argument order and use content hash order within each directory. Support capture date in either direction and upload date descending. A cover must belong to its album. Fall back to the first displayed photo.
 - Discard source filenames. Use IDs or unique hash prefixes for selection and `<id>-original.<ext>` for downloads. Start each caption empty and preserve manual edits.
@@ -28,3 +30,5 @@ Album covers and Recent Photos use thumbnails on mobile and lightbox previews on
 ![Longwood Gardens cover, album and lightbox on mobile](2026-12-21-photo-albums.webp)
 
 ![Recent Photos below Recent Posts on the homepage](2026-12-21-recent-photos.webp)
+
+![Photo information in the lightbox](2026-12-21-photo-info.webp)

@@ -2,9 +2,10 @@
 import Layout from '../../layouts/Layout.astro';
 import H1 from '../../components/typography/H1.astro';
 import Link from '../../components/Link.astro';
+import CameraSettings from '../../components/photos/CameraSettings.astro';
 import Lightbox from '../../components/photos/Lightbox.astro';
 import { albums } from '../../gallery';
-import { downloadName, imageUrl } from '../../photos';
+import { imageUrl } from '../../photoUrls';
 
 export async function getStaticPaths() {
   return (await albums()).map((album) => ({ params: { slug: album.id }, props: { album } }));
@@ -26,7 +27,6 @@ const { album } = Astro.props;
       data-cropped="true"
       data-id={photo.id}
       data-original={imageUrl(photo, 'original')}
-      data-download={downloadName(photo, 'original')}
       data-caption={photo.caption}
       data-size={`${(photo.original.bytes / 1e6).toFixed(1)} MB`}
     >
@@ -38,6 +38,7 @@ const { album } = Astro.props;
         loading="lazy"
         class="aspect-square w-full object-cover motion-safe:transition-transform hover:scale-105"
       />
+      <CameraSettings exif={photo.exif} />
     </a>)}
   </div>
   <Lightbox />

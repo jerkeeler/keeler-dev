@@ -34,7 +34,42 @@ export const albumSchema = z
 export type Photo = z.infer<typeof photoSchema>;
 type Album = z.infer<typeof albumSchema>;
 
+export function cameraSettings(exif: Photo['exif'] = {}) {
+  const rows: [string, string][] = [];
+  const camera = exif.camera?.replaceAll('\0', '').trim();
+  const lens = exif.lens?.replaceAll('\0', '').trim();
+  if (camera) rows.push(['Camera', camera]);
+  if (lens) rows.push(['Lens', lens]);
+
+  const positive = (value: number) => Number.isFinite(value) && value > 0;
+  const focalLength = Number(exif.focalLength);
+  const aperture = Number(exif.aperture);
+  const seconds = Number(exif.shutterSpeed);
+  const iso = Number(exif.iso);
+  if (positive(focalLength)) rows.push(['Focal length', `${focalLength} mm`]);
+  if (positive(aperture)) rows.push(['Aperture', `f/${aperture}`]);
+  if (positive(seconds)) {
+    const denominator = Math.round(1 / seconds);
+    const speed = denominator > 1 && Math.abs(seconds * denominator - 1) < 0.001 ? `1/${denominator}` : seconds;
+    rows.push(['Shutter speed', `${speed} s`]);
+  }
+  if (positive(iso)) rows.push(['ISO', String(iso)]);
+  return rows;
+}
+
 type PhotoAlbum = Pick<Album, 'title' | 'draft'> & { id: string; photos: Photo[] };
+
+export function orderedAlbums<T extends { id: string }>(albums: T[], order: string[]) {
+  const remaining = new Map(albums.map((album) => [album.id, album]));
+  const selected: T[] = [];
+  for (const slug of order) {
+    const album = remaining.get(slug);
+    if (!album) continue;
+    selected.push(album);
+    remaining.delete(slug);
+  }
+  return [...selected, ...remaining.values()];
+}
 
 export function recentPhotos(albums: PhotoAlbum[]) {
   const unique = new Map<string, { albumId: string; albumTitle: string; photo: Photo }>();
@@ -62,19 +97,4 @@ export function orderedPhotos(album: Album, photos: Map<string, Photo>) {
     const delta = time(a) - time(b);
     return album.sort === 'takenAt-asc' ? delta : -delta;
   });
-}
-
-type Variant = 'original' | 'thumbnail' | 'preview';
-
-function objectName(photo: Photo, variant: Variant) {
-  const format = photo[variant].format;
-  return `${variant}.${format === 'jpeg' ? 'jpg' : format}`;
-}
-
-export function imageUrl(photo: Photo, variant: Variant) {
-  return `https://images.keeler.dev/photos/${photo.id}/${objectName(photo, variant)}`;
-}
-
-export function downloadName(photo: Photo, variant: Variant) {
-  return `${photo.id}-${objectName(photo, variant)}`;
 }
