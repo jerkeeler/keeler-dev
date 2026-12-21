@@ -1,0 +1,77 @@
+<template id="photo-info">
+  <p class="truncate" aria-live="polite"></p>
+  <div class="flex justify-center gap-5 text-sm">
+    <a target="_blank" rel="noopener" class="underline decoration-primary">View original ↗</a>
+    <button class="underline decoration-primary"></button>
+  </div>
+</template>
+<script>
+  import PhotoSwipeLightbox from 'photoswipe/lightbox';
+  import 'photoswipe/style.css';
+
+  const gallery = document.querySelector<HTMLElement>('#gallery')!;
+  const links = Array.from(gallery.querySelectorAll('a'));
+  const lightbox = new PhotoSwipeLightbox({
+    gallery,
+    children: 'a',
+    pswpModule: () => import('photoswipe'),
+    padding: { top: 50, bottom: 86, left: 0, right: 0 },
+    bgOpacity: 1,
+  });
+
+  async function download(url: string, name: string, button: HTMLButtonElement) {
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Downloading…';
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(response.statusText);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await response.blob());
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      button.textContent = label;
+    } catch {
+      button.textContent = 'Download failed. Retry';
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  lightbox.on('uiRegister', () => {
+    lightbox.pswp!.ui!.registerElement({
+      name: 'info',
+      appendTo: 'root',
+      onInit(element, pswp) {
+        const template = document.querySelector<HTMLTemplateElement>('#photo-info')!;
+        pswp.on('change', () => {
+          const { id, original, caption, filename, size } = links[pswp.currIndex].dataset;
+          history.replaceState(null, '', `#${id}`);
+          element.replaceChildren(template.content.cloneNode(true));
+          element.querySelector('p')!.textContent = caption || filename!;
+          element.querySelector('a')!.href = original!;
+          const button = element.querySelector('button')!;
+          button.textContent = `Download (${size})`;
+          button.onclick = () => download(original!, filename!, button);
+        });
+      },
+    });
+  });
+  lightbox.on('close', () => history.replaceState(null, '', location.pathname + location.search));
+  lightbox.init();
+  const index = links.findIndex((link) => link.dataset.id === location.hash.slice(1));
+  if (index !== -1) lightbox.loadAndOpen(index, { gallery });
+</script>
+<style is:global>
+  .pswp__info {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    text-align: center;
+    color: white;
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+    line-height: 1.8;
+    background: linear-gradient(transparent, rgb(0 0 0 / 70%));
+  }
+</style>

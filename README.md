@@ -47,3 +47,7 @@ Make sure images are in a reasonable format before adding them to the website. B
 ```$bash
 mogrify -resize 1000 -quality 75 -format jpg *.*
 ```
+
+## Photo albums
+
+See the [photo CLI guide](cli/README.md) for installation, R2 configuration, publishing and cleanup. Keep image files outside the repository. Astro reads album and photo metadata from `src/content/`.

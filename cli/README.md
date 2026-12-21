@@ -1,0 +1,98 @@
+# Photo albums
+
+Run these commands from `cli/`. The CLI writes JSON to `../src/content/` and uploads photos directly to Cloudflare R2. Astro builds the gallery from Git. Netlify needs no R2 credentials.
+
+## Install
+
+Install [uv](https://docs.astral.sh/uv/), Python 3.12 or newer, ImageMagick 7 with WebP support, and libjpeg-turbo for `jpegtran`. On macOS with Homebrew, run the following commands.
+
+```fish
+brew install uv imagemagick jpeg-turbo
+uv sync --locked
+magick -version
+jpegtran -version
+cp -n .env.example .env
+uv run photos --help
+```
+
+If Homebrew keeps `jpegtran` off your PATH, run `fish_add_path (brew --prefix jpeg-turbo)/bin`.
+
+## Configure R2 after review
+
+1. Create a dedicated R2 Standard bucket. Connect [images.keeler.dev as its public custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/). Leave r2.dev disabled.
+2. Create [S3 credentials](https://developers.cloudflare.com/r2/api/tokens/) with Object Read & Write access limited to that bucket. Put the account ID, access key ID, secret access key and bucket name in `cli/.env`. The CLI uses python-dotenv. Shell variables take precedence. Never commit credentials.
+3. Set the bucket's [CORS policy](https://developers.cloudflare.com/r2/buckets/cors/) so the download button can fetch the original. The following policy allows production. Add your local Astro origin when testing real downloads locally.
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://keeler.dev"],
+    "AllowedMethods": ["GET"]
+  }
+]
+```
+
+The upload makes all three files publicly accessible as soon as the bucket has a public domain. A draft album only hides the page. Keep private images out of the bucket.
+
+## Publish an album
+
+```fish
+uv run photos create longwood-gardens --title "Longwood Gardens"
+uv run photos add longwood-gardens ~/Pictures/Longwood --dry-run
+uv run photos add longwood-gardens ~/Pictures/Longwood
+uv run photos add longwood-gardens ~/Pictures/Bluebell.jpg --date 2026-05-02
+uv run photos list
+uv run photos list longwood-gardens
+uv run photos create favorites --title Favorites
+uv run photos add favorites --id a8f32c91d842 b71e28f93c12
+uv run photos verify
+```
+
+Use IDs from `list`. Imports accept individual files or directories of single-frame JPEG, PNG and WebP photos. The CLI reads one directory level, preserving argument order and sorting each directory by natural filename. New photos append to the album. Running the import again skips identical files and preserves your edits. Re-exporting a file with different bytes creates a new ID. If an upload fails, fix the error and rerun the import. The CLI saves each completed photo.
+
+Keep the source files outside this repository. The CLI never edits them. It hashes the source bytes with SHA-256 and uses a unique prefix as the photo ID. R2 stores the full-resolution download and 480px and 2400px WebP copies under `photos/<id>/`. The longest edge determines the size. Small images keep their dimensions. The CLI strips GPS and serial numbers. It copies JPEG coefficients and preserves orientation, and re-encodes PNG and WebP downloads losslessly.
+
+Edit `src/content/photos/<id>.json` to supply `alt` and an optional `caption`. Check filenames, capture times and camera details before committing. The CLI reads the EXIF capture time, assumes UTC when the offset is missing, and uses `--date` if the timestamp is missing or invalid. Date sorts fall back to upload time.
+
+Edit `src/content/albums/<slug>.json` to change `title`, `description`, `draft`, `cover` or `sort`. A cover must be an ID in the album. Otherwise omit the field to use the first displayed photo. The index sorts albums by creation date, newest first.
+
+| Sort               | Display order                            |
+| ------------------ | ---------------------------------------- |
+| `manual` (default) | IDs in the `photos` array, in file order |
+| `filename-asc`     | Natural filename order                   |
+| `takenAt-asc`      | Oldest capture first                     |
+| `takenAt-desc`     | Newest capture first                     |
+| `uploadedAt-desc`  | Newest upload first                      |
+
+Run `npm run dev` from the repository root. Review `/photos` and `/photos/longwood-gardens`. Commit the album and photo JSON together. The production build excludes drafts and empty albums.
+
+## Remove photos
+
+```fish
+uv run photos remove longwood-gardens DSC_0042.jpg a8f32c91d842 --dry-run
+uv run photos remove longwood-gardens DSC_0042.jpg a8f32c91d842
+uv run photos delete b71e28f93c12
+```
+
+Use exact filenames, IDs or unique hash prefixes. Ambiguous names abort the batch. `remove` affects one album. `delete` affects every album. Both prompt before writing. The last removal queues the photo in `cli/pending.json` and removes its metadata. Reimporting the source cancels the queued deletion.
+
+Commit and deploy those changes together. After production updates, run these commands from the current checkout.
+
+```fish
+uv run photos prune --dry-run
+uv run photos prune
+uv run photos verify
+```
+
+The dry run checks the live site's removal receipts. Pruning checks R2 source hashes before deleting each photo's three objects. It leaves unknown objects alone. Retry interrupted deletions by running prune again. Commit the updated queue. Cached copies expire naturally. Restoring old metadata after pruning requires uploading the source files again.
+
+`verify` checks album references and compares expected object keys and byte counts to R2. Investigate unexpected objects before deleting anything. Use `verify --local` to skip R2. Missing alt text produces a warning.
+
+## Develop
+
+```fish
+uv run pytest
+uv run black --check src tests
+```
+
+The tests use local image tools and a simulated S3 bucket. Husky runs Black on staged Python files. Run `npm run format:photos` at the repository root to format all Python files.

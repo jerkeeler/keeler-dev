@@ -1,0 +1,25 @@
+# Public photo albums
+
+## Goal
+
+Publish albums at `/photos` and `/photos/<slug>` without growing Git history with image files. A photographer can add to Longwood Gardens across trips, reorder the photos by editing JSON, and reuse a photo in Favorites.
+
+## Plan
+
+- Store one JSON file per photo and one per album in separate Astro content collections. Identify the source by SHA-256 and use a unique prefix of at least 12 characters as its ID. Derive URLs from the ID so changing album membership never moves an image.
+- Keep manual order by default. Append imports in argument order and use natural filename order within each directory. Support filename, capture date in either direction, and upload date descending. A cover must belong to its album. Fall back to the first displayed photo.
+- Put a uv project in `cli/`. Use Click, boto3, python-dotenv and ImageMagick. Keep secrets local. Upload an unscaled download, a 2400px WebP preview and a 480px WebP thumbnail under `photos/<id>/` on R2. Strip GPS and serial numbers from every variant. Keep only selected camera settings in Git.
+- Support create, add, list, remove, delete, verify and prune. Check every selector before mutating a batch. Preserve shared photos, captions and alt text. Report missing and unexpected objects without deleting unknown files.
+- Queue the last removal in Git. Publish a removal receipt with the static site. Require the same receipt on keeler.dev and no local references before deleting the three objects. Retry partial failures. Let Cloudflare expire cached copies.
+- Use the existing site layout, lazy thumbnails and an accessible lightbox with full-size viewing and downloading. Keep the index album-only. Skip empty and draft albums. Drafts do not protect public objects.
+- Leave DNS and R2 provisioning for review. Use `images.keeler.dev` for public delivery when configured. No cache purge, private albums or recent photo feed.
+
+## Verification
+
+Exercise the CLI with real images and a simulated S3 service, including EXIF privacy, idempotency, ambiguous names, shared references, stale deployments and failed requests. Test the Astro metadata contract and ordering. Build with and without fixture albums, then inspect desktop and mobile navigation and downloads. Run Black, pytest, the Node tests, Astro checks and the production build.
+
+## Local preview
+
+The screenshots use temporary albums with existing trail photos. The published gallery starts empty.
+
+![Desktop albums, mobile album and lightbox](2026-12-21-photo-albums.webp)

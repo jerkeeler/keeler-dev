@@ -13,3 +13,8 @@
   NODE_VERSION = "22.24.0"
   NPM_VERSION = "10.9.2"
   NODE_ENV = "production"
+
+[[headers]]
+  for = "/photos/removed.json"
+  [headers.values]
+    Cache-Control = "no-store"

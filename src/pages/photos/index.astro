@@ -1,0 +1,35 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import H1 from '../../components/typography/H1.astro';
+import { albums } from '../../gallery';
+import { imageUrl } from '../../photos';
+
+const entries = await albums();
+---
+
+<Layout title="Photos" description="Photo albums by Jeremy Keeler.">
+  <H1>Photos</H1>
+  {entries.length === 0 && <p>No albums yet.</p>}
+  <ul class="grid sm:grid-cols-2 gap-x-5 gap-y-8">
+    {entries.map(({ id, title, cover, photos }) => <li>
+      <a href={`/photos/${id}`} class="group block">
+        <img
+          src={imageUrl(cover, 'thumbnail')}
+          width={cover.thumbnail.width}
+          height={cover.thumbnail.height}
+          loading="lazy"
+          alt={cover.alt ?? ''}
+          class="aspect-[3/2] object-cover w-full rounded-sm"
+        />
+        <div class="flex items-baseline justify-between gap-3 mt-2">
+          <h2 class="text-xl font-semibold underline decoration-primary decoration-2 group-hover:decoration-dashed">
+            {title}
+          </h2>
+          <span class="shrink-0 text-sm text-gray-600 dark:text-gray-300"
+            >{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span
+          >
+        </div>
+      </a>
+    </li>)}
+  </ul>
+</Layout>

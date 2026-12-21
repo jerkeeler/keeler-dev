@@ -1,0 +1,44 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import H1 from '../../components/typography/H1.astro';
+import Link from '../../components/Link.astro';
+import Lightbox from '../../components/photos/Lightbox.astro';
+import { albums } from '../../gallery';
+import { imageUrl } from '../../photos';
+
+export async function getStaticPaths() {
+  return (await albums()).map((album) => ({ params: { slug: album.id }, props: { album } }));
+}
+type Props = { album: Awaited<ReturnType<typeof albums>>[number] };
+const { album } = Astro.props;
+---
+
+<Layout title={album.title} description={album.description ?? `Photographs from ${album.title}.`}>
+  <div class="mb-4"><Link to="/photos">← All albums</Link></div>
+  <H1>{album.title}</H1>
+  {album.description && <p class="mb-5">{album.description}</p>}
+  <div id="gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+    {album.photos.map((photo) => <a
+      href={imageUrl(photo, 'preview')}
+      class="overflow-hidden rounded-sm"
+      data-pswp-width={photo.preview.width}
+      data-pswp-height={photo.preview.height}
+      data-cropped="true"
+      data-id={photo.id}
+      data-original={imageUrl(photo, 'original')}
+      data-filename={photo.filename}
+      data-caption={photo.caption}
+      data-size={`${(photo.original.bytes / 1e6).toFixed(1)} MB`}
+    >
+      <img
+        src={imageUrl(photo, 'thumbnail')}
+        alt={photo.alt || photo.caption || photo.filename}
+        width={photo.thumbnail.width}
+        height={photo.thumbnail.height}
+        loading="lazy"
+        class="aspect-square w-full object-cover motion-safe:transition-transform hover:scale-105"
+      />
+    </a>)}
+  </div>
+  <Lightbox />
+</Layout>
