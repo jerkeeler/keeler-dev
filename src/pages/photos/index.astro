@@ -9,7 +9,7 @@ import PhotoPreview from '../../components/photos/PhotoPreview.astro';
 const entries = orderedAlbums(await albums(), albumOrder);
 ---
 
-<Layout title="Photos" description="Photo albums by Jeremy Keeler.">
+<Layout title="photos" description="Photo albums by Jeremy Keeler.">
   <H1>Photos</H1>
   {entries.length === 0 && <p>No albums yet.</p>}
   <ul class="grid sm:grid-cols-2 gap-x-5 gap-y-8">
