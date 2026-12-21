@@ -17,7 +17,8 @@ Publish albums at `/photos` and `/photos/<slug>` without growing Git history wit
 - Allow empty captions during normal verification. In strict mode, report each photo without a nonblank caption and exit with an error.
 - Support create, add, list, remove, delete, verify and prune. Check every selector before mutating a batch. Preserve shared photos and captions. Report missing and unexpected objects without deleting unknown files.
 - Queue the last removal in Git. Publish a removal receipt with the static site. Require the same receipt on keeler.dev and no local references before deleting the three objects. Retry partial failures. Let Cloudflare expire cached copies.
-- Use the existing site layout, lazy thumbnails and an accessible lightbox with full-size viewing and downloading. Keep the index album-only. Skip empty and draft albums. Drafts do not protect public objects.
+- Use the existing site layout and lazy thumbnails. Open previews in a native dialog with no gallery dependency. Keep ordinary preview links usable without JavaScript. Keep the index album-only. Skip empty and draft albums. Drafts do not protect public objects.
+- Support arrow keys, swipe navigation, zoom and pan, touch dismissal, captions, camera settings and original downloads. Use I to toggle camera settings and Z to toggle zoom. Escape dismisses the topmost panel. Return focus to the thumbnail on close.
 - Show up to three distinct photos below Recent Posts on the homepage. Use capture time, fall back to upload time, and link to the photo in its first public album. Hide the section when no photos qualify.
 - Use `images.keeler.dev` for public delivery. No cache purge or private albums.
 

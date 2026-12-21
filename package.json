@@ -27,7 +27,6 @@
     "canvas-confetti": "^1.9.4",
     "classnames": "^2.5.1",
     "dompurify": "^3.5.1",
-    "photoswipe": "^5.4.4",
     "rehype-figure": "^1.0.1",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
