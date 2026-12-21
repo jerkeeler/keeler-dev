@@ -1,0 +1,33 @@
+---
+import { albums } from '../../gallery';
+import { imageUrl, recentPhotos } from '../../photos';
+import Link from '../Link.astro';
+import Section from '../Section.astro';
+import H2 from '../typography/H2.astro';
+
+const entries = recentPhotos(await albums());
+---
+
+{entries.length > 0 && <Section>
+  <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+    <H2 id="recent-photos">Recent Photos</H2>
+    <Link to="/photos">All albums →</Link>
+  </div>
+  <div class="grid grid-cols-3 gap-2 sm:gap-3">
+    {entries.map(({ albumId, albumTitle, photo }) => <a
+      href={`/photos/${albumId}#${photo.id}`}
+      class="overflow-hidden rounded-sm"
+    >
+      <img
+        src={imageUrl(photo, 'thumbnail')}
+        srcset={`${imageUrl(photo, 'thumbnail')} ${photo.thumbnail.width}w, ${imageUrl(photo, 'preview')} ${photo.preview.width}w`}
+        sizes="auto, min(33vw, 270px)"
+        alt={photo.alt || photo.caption || `${albumTitle} · ${photo.filename}`}
+        width={photo.thumbnail.width}
+        height={photo.thumbnail.height}
+        loading="lazy"
+        class="aspect-square w-full object-cover motion-safe:transition-transform hover:scale-105"
+      />
+    </a>)}
+  </div>
+</Section>}

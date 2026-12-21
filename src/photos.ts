@@ -36,6 +36,21 @@ export type Photo = z.infer<typeof photoSchema>;
 type Album = z.infer<typeof albumSchema>;
 const filenames = new Intl.Collator('en', { numeric: true });
 
+type PhotoAlbum = Pick<Album, 'title' | 'draft'> & { id: string; photos: Photo[] };
+
+export function recentPhotos(albums: PhotoAlbum[]) {
+  const unique = new Map<string, { albumId: string; albumTitle: string; photo: Photo }>();
+  for (const album of albums) {
+    if (album.draft) continue;
+    for (const photo of album.photos) {
+      if (unique.has(photo.id)) continue;
+      unique.set(photo.id, { albumId: album.id, albumTitle: album.title, photo });
+    }
+  }
+  const time = (photo: Photo) => Date.parse(photo.takenAt ?? photo.uploadedAt);
+  return [...unique.values()].sort((a, b) => time(b.photo) - time(a.photo)).slice(0, 3);
+}
+
 export function orderedPhotos(album: Album, photos: Map<string, Photo>) {
   const entries = album.photos.map((id) => {
     const photo = photos.get(id);

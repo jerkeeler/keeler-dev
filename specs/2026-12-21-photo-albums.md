@@ -12,7 +12,8 @@ Publish albums at `/photos` and `/photos/<slug>` without growing Git history wit
 - Support create, add, list, remove, delete, verify and prune. Check every selector before mutating a batch. Preserve shared photos, captions and alt text. Report missing and unexpected objects without deleting unknown files.
 - Queue the last removal in Git. Publish a removal receipt with the static site. Require the same receipt on keeler.dev and no local references before deleting the three objects. Retry partial failures. Let Cloudflare expire cached copies.
 - Use the existing site layout, lazy thumbnails and an accessible lightbox with full-size viewing and downloading. Keep the index album-only. Skip empty and draft albums. Drafts do not protect public objects.
-- Leave DNS and R2 provisioning for review. Use `images.keeler.dev` for public delivery when configured. No cache purge, private albums or recent photo feed.
+- Show up to three distinct photos below Recent Posts on the homepage. Use capture time, fall back to upload time, and link to the photo in its first public album. Hide the section when no photos qualify.
+- Use `images.keeler.dev` for public delivery. No cache purge or private albums.
 
 ## Verification
 
@@ -23,3 +24,5 @@ Exercise the CLI with real images and a simulated S3 service, including EXIF pri
 The album index uses a centered square crop of the lightbox preview. The grid inside Longwood Gardens still loads thumbnails.
 
 ![Longwood Gardens cover, album and lightbox on mobile](2026-12-21-photo-albums.webp)
+
+![Recent Photos below Recent Posts on the homepage](2026-12-21-recent-photos.webp)
