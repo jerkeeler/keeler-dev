@@ -8,7 +8,7 @@ from uuid import uuid4
 import click
 
 PROJECT = Path(__file__).resolve().parents[2]
-SORTS = ("manual", "filename-asc", "takenAt-asc", "takenAt-desc", "uploadedAt-desc")
+SORTS = ("manual", "takenAt-asc", "takenAt-desc", "uploadedAt-desc")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 PHOTO_ID = re.compile(r"[a-f0-9]{12,64}")
 
@@ -22,10 +22,6 @@ def write(path, data):
 
 def read_entries(folder):
     return {p.stem: json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))}
-
-
-def natural(name):
-    return [int(s) if s.isdigit() else s.lower() for s in re.split(r"(\d+)", name)]
 
 
 class Catalog:
@@ -56,10 +52,7 @@ class Catalog:
                 [query]
                 if query in scope
                 else [
-                    pid
-                    for pid in scope
-                    if self.photos[pid]["filename"] == query
-                    or self.photos[pid]["sha256"].startswith(query)
+                    pid for pid in scope if self.photos[pid]["sha256"].startswith(query)
                 ]
             )
             if len(matches) != 1:
@@ -70,12 +63,16 @@ class Catalog:
                 selected.append(matches[0])
         return selected
 
-    def identify(self, digest):
+    def identify(self, digest, reserved=()):
         if digest in self.by_hash:
             return self.by_hash[digest]
         for length in range(12, 65):
             pid = digest[:length]
-            if pid not in self.photos and pid not in self.pending:
+            if (
+                pid not in self.photos
+                and pid not in self.pending
+                and pid not in reserved
+            ):
                 return pid
         raise click.ClickException("Conflicting photo IDs")
 
@@ -92,7 +89,7 @@ class Catalog:
         if pid not in ids:
             ids.append(pid)
             self.save_album(slug)
-            click.echo(f"Added {pid} {photo['filename']}")
+            click.echo(f"Added {pid}")
         else:
             click.echo(f"Already in album: {pid}")
 
@@ -101,9 +98,7 @@ class Catalog:
         for pid in ids:
             refs = {s for s, a in self.albums.items() if pid in a["photos"]}
             remaining = refs - slugs
-            click.echo(
-                f"{pid} {self.photos[pid]['filename']} remove from {', '.join(sorted(refs & slugs))}"
-            )
+            click.echo(f"{pid} remove from {', '.join(sorted(refs & slugs))}")
             if remaining:
                 click.echo(f"  Keep in {', '.join(sorted(remaining))}")
             else:
@@ -154,6 +149,8 @@ class Catalog:
         seen = set()
         for pid, photo in self.photos.items():
             digest = photo["sha256"]
+            if "filename" in photo:
+                yield f"{pid}: remove the source name from photo metadata"
             if (
                 photo["id"] != pid
                 or not PHOTO_ID.fullmatch(pid)

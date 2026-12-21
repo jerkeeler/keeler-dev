@@ -1,0 +1,21 @@
+---
+import { imageUrl, type Photo } from '../../photos';
+
+interface Props {
+  photo: Photo;
+  fallback?: string;
+}
+const { photo, fallback = '' } = Astro.props;
+---
+
+<picture>
+  <source media="(min-width: 768px) and (hover: hover)" srcset={imageUrl(photo, 'preview')} />
+  <img
+    src={imageUrl(photo, 'thumbnail')}
+    width={photo.thumbnail.width}
+    height={photo.thumbnail.height}
+    loading="lazy"
+    alt={photo.alt || photo.caption || fallback}
+    class="aspect-square w-full object-cover rounded-sm"
+  />
+</picture>

@@ -4,7 +4,7 @@ import H1 from '../../components/typography/H1.astro';
 import Link from '../../components/Link.astro';
 import Lightbox from '../../components/photos/Lightbox.astro';
 import { albums } from '../../gallery';
-import { imageUrl } from '../../photos';
+import { downloadName, imageUrl } from '../../photos';
 
 export async function getStaticPaths() {
   return (await albums()).map((album) => ({ params: { slug: album.id }, props: { album } }));
@@ -18,7 +18,7 @@ const { album } = Astro.props;
   <H1>{album.title}</H1>
   {album.description && <p class="mb-5">{album.description}</p>}
   <div id="gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-    {album.photos.map((photo) => <a
+    {album.photos.map((photo, index) => <a
       href={imageUrl(photo, 'preview')}
       class="overflow-hidden rounded-sm"
       data-pswp-width={photo.preview.width}
@@ -26,13 +26,13 @@ const { album } = Astro.props;
       data-cropped="true"
       data-id={photo.id}
       data-original={imageUrl(photo, 'original')}
-      data-filename={photo.filename}
+      data-download={downloadName(photo, 'original')}
       data-caption={photo.caption}
       data-size={`${(photo.original.bytes / 1e6).toFixed(1)} MB`}
     >
       <img
         src={imageUrl(photo, 'thumbnail')}
-        alt={photo.alt || photo.caption || photo.filename}
+        alt={photo.alt || photo.caption || `${album.title}, photo ${index + 1}`}
         width={photo.thumbnail.width}
         height={photo.thumbnail.height}
         loading="lazy"

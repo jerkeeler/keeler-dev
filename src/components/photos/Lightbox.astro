@@ -46,14 +46,14 @@
       onInit(element, pswp) {
         const template = document.querySelector<HTMLTemplateElement>('#photo-info')!;
         pswp.on('change', () => {
-          const { id, original, caption, filename, size } = links[pswp.currIndex].dataset;
+          const { id, original, caption, download: name, size } = links[pswp.currIndex].dataset;
           history.replaceState(null, '', `#${id}`);
           element.replaceChildren(template.content.cloneNode(true));
-          element.querySelector('p')!.textContent = caption || filename!;
+          element.querySelector('p')!.textContent = caption ?? '';
           element.querySelector('a')!.href = original!;
           const button = element.querySelector('button')!;
           button.textContent = `Download (${size})`;
-          button.onclick = () => download(original!, filename!, button);
+          button.onclick = () => download(original!, name!, button);
         });
       },
     });

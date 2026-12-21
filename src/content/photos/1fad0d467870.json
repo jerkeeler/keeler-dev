@@ -1,6 +1,5 @@
 {
   "id": "1fad0d467870",
-  "filename": "MomLongwood-6702013.jpg",
   "sha256": "1fad0d467870fba71a8fe50f322201ff1a3afaf00d33d2c7f850697845b20ee6",
   "exif": {
     "camera": "ILCE-6700",
@@ -29,5 +28,6 @@
     "bytes": 115428,
     "format": "webp"
   },
-  "uploadedAt": "2026-12-21T16:21:26.750+00:00"
+  "uploadedAt": "2026-12-21T16:21:26.750+00:00",
+  "caption": ""
 }

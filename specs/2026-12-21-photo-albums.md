@@ -7,7 +7,9 @@ Publish albums at `/photos` and `/photos/<slug>` without growing Git history wit
 ## Plan
 
 - Store one JSON file per photo and one per album in separate Astro content collections. Identify the source by SHA-256 and use a unique prefix of at least 12 characters as its ID. Derive URLs from the ID so changing album membership never moves an image.
-- Keep manual order by default. Append imports in argument order and use natural filename order within each directory. Support filename, capture date in either direction, and upload date descending. A cover must belong to its album. Fall back to the first displayed photo.
+- Keep manual order by default. Append imports in argument order and use content hash order within each directory. Support capture date in either direction and upload date descending. A cover must belong to its album. Fall back to the first displayed photo.
+- Discard source filenames. Use IDs or unique hash prefixes for selection and `<id>-original.<ext>` for downloads. Start each caption empty and preserve manual edits.
+- Deduplicate sources before processing. Run up to eight concurrent photo imports by default, allow `--workers` to override the limit and serialize metadata writes in input order.
 - Put a uv project in `photos-cli/`. Use Click, boto3, python-dotenv and ImageMagick. Keep secrets local. Upload an unscaled download, a 2400px WebP preview and a 480px WebP thumbnail under `photos/<id>/` on R2. Strip GPS and serial numbers from every variant. Keep only selected camera settings in Git.
 - Support create, add, list, remove, delete, verify and prune. Check every selector before mutating a batch. Preserve shared photos, captions and alt text. Report missing and unexpected objects without deleting unknown files.
 - Queue the last removal in Git. Publish a removal receipt with the static site. Require the same receipt on keeler.dev and no local references before deleting the three objects. Retry partial failures. Let Cloudflare expire cached copies.
@@ -17,11 +19,11 @@ Publish albums at `/photos` and `/photos/<slug>` without growing Git history wit
 
 ## Verification
 
-Exercise the CLI with real images and a simulated S3 service, including EXIF privacy, idempotency, ambiguous names, shared references, stale deployments and failed requests. Test the Astro metadata contract and ordering. Build with and without fixture albums, then inspect desktop and mobile navigation and downloads. Run Black, pytest, the Node tests, Astro checks and the production build.
+Exercise the CLI with real images and a simulated S3 service, including EXIF privacy, idempotency, ambiguous prefixes, concurrent imports, shared references, stale deployments and failed requests. Test the Astro metadata contract and ordering. Build with and without fixture albums, then inspect desktop and mobile network requests and downloads. Run Black, pytest, the Node tests, Astro checks and the production build.
 
 ## Local preview
 
-The album index uses a centered square crop of the lightbox preview. The grid inside Longwood Gardens still loads thumbnails.
+Album covers and Recent Photos use thumbnails on mobile and lightbox previews on hover-capable screens at least 768px wide. Album grids always use thumbnails.
 
 ![Longwood Gardens cover, album and lightbox on mobile](2026-12-21-photo-albums.webp)
 

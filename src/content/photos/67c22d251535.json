@@ -1,6 +1,5 @@
 {
   "id": "67c22d251535",
-  "filename": "P8010333.JPG",
   "sha256": "67c22d251535328fe234350bfc0b0644aeb202307437e8b9037effc8ea031377",
   "exif": {
     "camera": "OM-5MarkII      ",
@@ -29,5 +28,6 @@
     "bytes": 1016568,
     "format": "webp"
   },
-  "uploadedAt": "2026-12-21T16:22:04.587+00:00"
+  "uploadedAt": "2026-12-21T16:22:04.587+00:00",
+  "caption": ""
 }

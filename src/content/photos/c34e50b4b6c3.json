@@ -1,6 +1,5 @@
 {
   "id": "c34e50b4b6c3",
-  "filename": "IMG_0030.jpg",
   "sha256": "c34e50b4b6c3cada0639628820f43d03a327a1b8b715a38003538079b6116bb8",
   "exif": {
     "camera": "OM-5MarkII",
@@ -29,5 +28,6 @@
     "bytes": 445452,
     "format": "webp"
   },
-  "uploadedAt": "2026-12-21T16:20:38.956+00:00"
+  "uploadedAt": "2026-12-21T16:20:38.956+00:00",
+  "caption": ""
 }

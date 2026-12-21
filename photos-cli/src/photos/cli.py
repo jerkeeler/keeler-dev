@@ -1,5 +1,6 @@
 import hashlib
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,7 +8,7 @@ from tempfile import TemporaryDirectory
 import click
 from botocore.exceptions import BotoCoreError, ClientError
 
-from .catalog import SLUG, SORTS, Catalog, natural, write
+from .catalog import SLUG, SORTS, Catalog, write
 from .images import generate
 from .storage import Storage, deployed_removals
 
@@ -56,19 +57,44 @@ def create(catalog, slug, title, sort):
     catalog.save_album(slug)
 
 
-def sources(paths):
-    for path in paths:
-        if path.is_file():
-            yield path
-            continue
-        children = [
-            p
-            for p in path.iterdir()
-            if p.is_file() and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
-        ]
-        if not children:
+def plan_import(catalog, inputs):
+    # Reserve IDs before dispatch so duplicates and prefix collisions cannot race.
+    plan = {}
+    seen = set()
+    for value in inputs:
+        path = Path(value).resolve()
+        paths = (
+            [path]
+            if path.is_file()
+            else [
+                p
+                for p in path.iterdir()
+                if p.is_file()
+                and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
+            ]
+        )
+        if not paths:
             raise click.ClickException(f"No photos in {path}")
-        yield from sorted(children, key=lambda p: (natural(p.name), p.name))
+        batch = {}
+        for source in paths:
+            with source.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            batch[digest] = source
+        for digest in sorted(batch):
+            if digest in seen:
+                continue
+            seen.add(digest)
+            pid = catalog.identify(digest, plan)
+            plan[pid] = (batch[digest], digest)
+    return plan
+
+
+def upload_photo(storage, pid, path, digest, fallback):
+    with TemporaryDirectory() as temp:
+        data, files = generate(path, Path(temp), fallback)
+        photo = {"id": pid, "sha256": digest, "caption": "", **data}
+        storage.upload(photo, files)
+        return photo
 
 
 @main.command()
@@ -87,8 +113,15 @@ def sources(paths):
     help="Fallback capture date.",
 )
 @click.option("--dry-run", is_flag=True)
+@click.option(
+    "--workers",
+    type=click.IntRange(min=1),
+    default=8,
+    show_default=True,
+    help="Maximum number of photos to process and upload at once.",
+)
 @click.pass_obj
-def add(catalog, slug, inputs, existing, fallback, dry_run):
+def add(catalog, slug, inputs, existing, fallback, dry_run, workers):
     """Append files, directories or existing photos to an album."""
     catalog.album(slug)
     if existing:
@@ -98,26 +131,39 @@ def add(catalog, slug, inputs, existing, fallback, dry_run):
             else:
                 catalog.attach(slug, catalog.photos[pid])
         return
-    storage = None
-    for path in sources([Path(p).resolve() for p in inputs]):
-        with path.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        pid = catalog.identify(digest)
-        if dry_run:
+    plan = plan_import(catalog, inputs)
+    if dry_run:
+        for pid in plan:
             action = "Reuse" if pid in catalog.photos else "Upload"
-            click.echo(f"{action} {pid} {path.name}")
-            continue
-        if pid in catalog.photos:
-            catalog.attach(slug, catalog.photos[pid])
-            continue
-        storage = storage or Storage()
-        with TemporaryDirectory() as temp:
-            data, files = generate(
-                path, Path(temp), fallback.date().isoformat() if fallback else None
-            )
-            photo = {"id": pid, "filename": path.name, "sha256": digest, **data}
-            storage.upload(photo, files)
+            click.echo(f"{action} {pid}")
+        return
+
+    fallback_date = fallback.date().isoformat() if fallback else None
+    storage = Storage() if plan.keys() - catalog.photos.keys() else None
+    failures = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        uploads = {
+            pid: pool.submit(upload_photo, storage, pid, path, digest, fallback_date)
+            for pid, (path, digest) in plan.items()
+            if pid not in catalog.photos
+        }
+        # Only this thread writes the catalog, in input order.
+        for pid in plan:
+            try:
+                photo = uploads[pid].result() if pid in uploads else catalog.photos[pid]
+            except (
+                OSError,
+                ValueError,
+                subprocess.CalledProcessError,
+                BotoCoreError,
+                ClientError,
+                click.ClickException,
+            ) as exc:
+                failures.append(f"{pid}: {exc}")
+                continue
             catalog.attach(slug, photo)
+    if failures:
+        raise click.ClickException("\n".join(failures))
 
 
 @main.command("list")
@@ -129,7 +175,7 @@ def listing(catalog, slug):
         for pid in catalog.album(slug)["photos"]:
             photo = catalog.photos[pid]
             click.echo(
-                f"{pid}  {photo['filename']}  {photo.get('takenAt','-')}  {photo['original']['bytes']:,} bytes"
+                f"{pid}  {photo.get('takenAt','-')}  {photo['original']['bytes']:,} bytes  {photo.get('caption','')}".rstrip()
             )
         return
     for name, album in catalog.albums.items():
@@ -149,7 +195,7 @@ def listing(catalog, slug):
 @click.option("--yes", "-y", is_flag=True)
 @click.pass_obj
 def remove(catalog, slug, selectors, dry_run, yes):
-    """Unlink filenames or hash prefixes from one album."""
+    """Unlink photo IDs or unique hash prefixes from one album."""
     ids = catalog.select(selectors, catalog.album(slug)["photos"])
     catalog.remove(ids, {slug}, dry_run=dry_run, yes=yes)
 

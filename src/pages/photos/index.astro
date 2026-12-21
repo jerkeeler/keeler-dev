@@ -2,7 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import H1 from '../../components/typography/H1.astro';
 import { albums } from '../../gallery';
-import { imageUrl } from '../../photos';
+import PhotoPreview from '../../components/photos/PhotoPreview.astro';
 
 const entries = await albums();
 ---
@@ -13,14 +13,7 @@ const entries = await albums();
   <ul class="grid sm:grid-cols-2 gap-x-5 gap-y-8">
     {entries.map(({ id, title, cover, photos }) => <li>
       <a href={`/photos/${id}`} class="group block">
-        <img
-          src={imageUrl(cover, 'preview')}
-          width={cover.preview.width}
-          height={cover.preview.height}
-          loading="lazy"
-          alt={cover.alt ?? ''}
-          class="aspect-square object-cover w-full rounded-sm"
-        />
+        <PhotoPreview photo={cover} />
         <div class="flex items-baseline justify-between gap-3 mt-2">
           <h2 class="text-xl font-semibold underline decoration-primary decoration-2 group-hover:decoration-dashed">
             {title}

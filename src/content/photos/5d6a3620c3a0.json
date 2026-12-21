@@ -1,6 +1,5 @@
 {
   "id": "5d6a3620c3a0",
-  "filename": "DSC00529.jpg",
   "sha256": "5d6a3620c3a07c300fa53edbde407cc34d5e012f66780aa6ff7c42ee195d3399",
   "exif": {
     "camera": "ILCE-6100",
@@ -29,5 +28,6 @@
     "bytes": 164590,
     "format": "webp"
   },
-  "uploadedAt": "2026-12-21T16:20:12.214+00:00"
+  "uploadedAt": "2026-12-21T16:20:12.214+00:00",
+  "caption": ""
 }

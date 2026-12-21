@@ -1,5 +1,7 @@
+import hashlib
 import json
 from io import BytesIO
+from threading import Barrier, Event, Lock
 
 import boto3
 import piexif
@@ -68,9 +70,12 @@ def objects(s3):
 def test_private_metadata_and_sizes(run, tmp_path, s3, ext):
     path = make_photo(tmp_path / f"orchid.{ext}")
     before = path.read_bytes()
-    run("add", "gardens", path)
+    output = run("add", "gardens", path)
     assert path.read_bytes() == before
     (photo,) = catalog.Catalog().photos.values()
+    assert photo["caption"] == ""
+    assert "filename" not in photo
+    assert path.name not in output + json.dumps(photo) + run("list", "gardens")
     assert photo["takenAt"].startswith("2025-12-01T13:44:30")
     assert photo["exif"] == {"camera": "Camera"}
     assert "SECRET" not in json.dumps(photo)
@@ -100,7 +105,7 @@ def test_manual_import_and_membership(run, tmp_path, s3):
     assert len(objects(s3)) == 6
     db = catalog.Catalog()
     a, b = db.albums["gardens"]["photos"]
-    assert db.photos[a]["filename"] == "IMG2.jpg"
+    assert a < b
     db.albums["gardens"]["cover"] = b
     db.save_album("gardens")
     assert db.albums["gardens"]["sort"] == "manual"
@@ -111,12 +116,12 @@ def test_manual_import_and_membership(run, tmp_path, s3):
     run("remove", "gardens", a, "unknown", "-y", failure=True)
     run("remove", "gardens", a, b, "--dry-run")
     assert catalog.Catalog().album("gardens")["photos"] == [a, b]
-    run("remove", "gardens", "IMG2.jpg", b[:8], "-y")
+    run("remove", "gardens", a, b[:8], "-y")
     db = catalog.Catalog()
     assert set(db.pending) == {b} and set(db.photos) == {a}
     assert "cover" not in db.album("gardens")
     assert len(objects(s3)) == 6
-    run("add", "gardens", album / "IMG10.jpg")
+    run("add", "gardens", album)
     assert not catalog.Catalog().pending
     run("delete", a, b, "-y")
     assert set(catalog.Catalog().pending) == {a, b}
@@ -125,7 +130,7 @@ def test_manual_import_and_membership(run, tmp_path, s3):
 
 def test_prune_fails_closed_and_retries(run, tmp_path, s3, monkeypatch):
     run("add", "gardens", make_photo(tmp_path / "one.jpg"))
-    run("delete", "one.jpg", "-y")
+    run("delete", *catalog.Catalog().photos, "-y")
     (pid,) = catalog.Catalog().pending
     monkeypatch.setattr(cli, "deployed_removals", lambda: {pid: "stale"})
     assert "not confirmed" in run("prune", "-y", failure=True)
@@ -150,12 +155,13 @@ def test_prune_fails_closed_and_retries(run, tmp_path, s3, monkeypatch):
     assert objects(s3) == [] and not catalog.Catalog().pending
 
 
-def test_ambiguous_names_and_verify(run, tmp_path, s3):
+def test_reject_names_and_verify(run, tmp_path, s3):
     path = tmp_path / "one.png"
     for color in ("red", "green"):
         Image.new("RGB", (12, 9), color).save(path)
         run("add", "gardens", path, "--date", "2022-04-12")
-    assert "matched 2" in run("delete", "one.png", "-y", failure=True)
+    assert "matched 0" in run("delete", "one.png", "-y", failure=True)
+    assert len(catalog.Catalog().photos) == 2
     assert "2022-04-12" in run("list", "gardens")
     s3.delete_object(Bucket="photos", Key=objects(s3)[0])
     s3.put_object(Bucket="photos", Key="photos/unexpected", Body=b"orphan")
@@ -201,7 +207,7 @@ def test_env_and_credentials(run, monkeypatch):
 
 def test_prune_refuses_foreign_object_or_active_id(run, tmp_path, s3, monkeypatch):
     run("add", "gardens", make_photo(tmp_path / "photo.jpg"))
-    run("delete", "photo.jpg", "-y")
+    run("delete", *catalog.Catalog().photos, "-y")
     db = catalog.Catalog()
     (pid,) = db.pending
     monkeypatch.setattr(
@@ -230,3 +236,73 @@ def test_collision_only_extends_the_new_id(run):
     digest = "a" * 64
     db.photos[digest[:12]] = {"sha256": "a" * 12 + "b" * 52}
     assert db.identify(digest) == digest[:13]
+    assert db.identify(digest, {digest[:13]}) == digest[:14]
+
+
+@pytest.mark.parametrize("workers", [1, 2, 8])
+def test_parallel_import_order_and_duplicates(run, tmp_path, s3, monkeypatch, workers):
+    paths = []
+    for index in range(8):
+        path = tmp_path / f"private-{index}.png"
+        Image.new("RGB", (20, 10), (index, 10, 20)).save(path)
+        paths.append(path)
+    ids = [hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in paths]
+    barrier = Barrier(workers, timeout=10)
+    released = Event()
+    lock = Lock()
+    completed = []
+    upload = storage.Storage.upload
+
+    def synchronized_upload(self, photo, files):
+        barrier.wait()
+        if workers > 1 and photo["id"] == ids[0]:
+            assert released.wait(10)
+        upload(self, photo, files)
+        with lock:
+            completed.append(photo["id"])
+        released.set()
+
+    monkeypatch.setattr(storage.Storage, "upload", synchronized_upload)
+    args = [] if workers == 8 else ["--workers", str(workers)]
+    run("add", "gardens", *paths, paths[0], *args)
+    db = catalog.Catalog()
+    assert db.album("gardens")["photos"] == ids
+    assert sorted(completed) == sorted(ids)
+    assert len(objects(s3)) == 24
+    if workers > 1:
+        assert completed[0] != ids[0]
+    db.photos[ids[0]]["caption"] = "Red tulips"
+    catalog.write(db.content / "photos" / f"{ids[0]}.json", db.photos[ids[0]])
+    run("add", "gardens", paths[0])
+    assert "Red tulips" in run("list", "gardens")
+
+
+def test_partial_failure_saves_successes_and_can_retry(run, tmp_path, s3, monkeypatch):
+    paths = [make_photo(tmp_path / f"{color}.jpg", color) for color in ["red", "blue"]]
+    ids = [hashlib.sha256(path.read_bytes()).hexdigest()[:12] for path in paths]
+    upload = storage.Storage.upload
+
+    def fail_one(self, photo, files):
+        if photo["id"] == ids[0]:
+            raise OSError("network unavailable")
+        upload(self, photo, files)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(storage.Storage, "upload", fail_one)
+        assert ids[0] in run("add", "gardens", *paths, failure=True)
+    assert catalog.Catalog().album("gardens")["photos"] == [ids[1]]
+    assert len(objects(s3)) == 3
+    run("add", "gardens", *paths)
+    assert len(objects(s3)) == 6
+    run("verify")
+
+
+def test_invalid_workers_and_dry_run(run, tmp_path):
+    path = make_photo(tmp_path / "private.jpg")
+    result = CliRunner().invoke(
+        cli.main, ["add", "gardens", str(path), "--workers", "0"]
+    )
+    assert result.exit_code == 2
+    output = run("add", "gardens", path, path, "--dry-run")
+    assert "private.jpg" not in output and output.count("Upload") == 1
+    assert not catalog.Catalog().photos
