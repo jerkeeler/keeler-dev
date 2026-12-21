@@ -42,7 +42,7 @@ const fullTitle = `${title} - Keeler`;
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <!-- Privacy-friendly analytics by Plausible -->
-    <script async src="https://plausible.io/js/pa-SqKcHWZ9zfyHefLGNiQNO.js"></script>
+    <script async src="https://stats.keeler.dev/js/script.js"></script>
     <script is:inline>
       window.plausible =
         window.plausible ||
@@ -54,7 +54,7 @@ const fullTitle = `${title} - Keeler`;
         function (options) {
           plausible.o = options || {};
         };
-      plausible.init();
+      plausible.init({ endpoint: 'https://stats.keeler.dev/api/event' });
     </script>
   </head>
 
