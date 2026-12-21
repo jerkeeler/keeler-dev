@@ -12,7 +12,8 @@
     "check": "astro check",
     "pretest": "node scripts/generate-valid-slugs.js",
     "test": "node --experimental-strip-types --test 'src/**/*.test.ts' 'netlify/*.test.ts'",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "format:photos": "uv run --project photos-cli black photos-cli/src photos-cli/tests"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
@@ -45,6 +46,7 @@
     "typescript": "^6.0.3"
   },
   "lint-staged": {
-    "*.{js,cjs,mjs,ts,tsx,astro,json,css,md}": "prettier --write"
+    "*.{js,cjs,mjs,ts,tsx,astro,json,css,md}": "prettier --write",
+    "photos-cli/**/*.py": "uv run --project photos-cli black"
   }
 }

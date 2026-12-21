@@ -1,0 +1,33 @@
+{
+  "id": "a6e20e9d456c",
+  "sha256": "a6e20e9d456ca78687d7fc42e46e9665a7cd0b011a92382194182293d35f3f3c",
+  "caption": "",
+  "exif": {
+    "camera": "ILCE-6700",
+    "lens": "18-50mm F2.8 DC DN | Contemporary 021",
+    "iso": "100",
+    "focalLength": "50.0",
+    "aperture": "3.2",
+    "shutterSpeed": "0.00125"
+  },
+  "takenAt": "2025-06-07T12:31:27-05:00",
+  "original": {
+    "width": 6192,
+    "height": 4128,
+    "bytes": 11313451,
+    "format": "jpeg"
+  },
+  "thumbnail": {
+    "width": 480,
+    "height": 320,
+    "bytes": 18314,
+    "format": "webp"
+  },
+  "preview": {
+    "width": 2400,
+    "height": 1600,
+    "bytes": 196118,
+    "format": "webp"
+  },
+  "uploadedAt": "2026-12-21T17:04:24.735+00:00"
+}

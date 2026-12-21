@@ -1,0 +1,19 @@
+---
+import { cameraSettings, type Photo } from '../../photos';
+
+interface Props {
+  exif?: Photo['exif'];
+}
+const rows = cameraSettings(Astro.props.exif);
+---
+
+{rows.length > 0 && <template>
+  <dl class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-sm">
+    {rows.map(([label, value]) => (
+      <>
+        <dt class="text-gray-300">{label}</dt>
+        <dd class="text-right font-medium tabular-nums wrap-anywhere">{value}</dd>
+      </>
+    ))}
+  </dl>
+</template>}

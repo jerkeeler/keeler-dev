@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { albumSchema, photoSchema } from './photos';
 
 // The glob loader uses each post's frontmatter `slug` as its id, falling back to the filename.
 const postsCollection = defineCollection({
@@ -17,4 +18,6 @@ const postsCollection = defineCollection({
 
 export const collections = {
   posts: postsCollection,
+  albums: defineCollection({ loader: glob({ pattern: '*.json', base: './src/content/albums' }), schema: albumSchema }),
+  photos: defineCollection({ loader: glob({ pattern: '*.json', base: './src/content/photos' }), schema: photoSchema }),
 };

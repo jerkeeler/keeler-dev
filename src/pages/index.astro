@@ -6,6 +6,7 @@ import H1 from '../components/typography/H1.astro';
 import Layout from '../layouts/Layout.astro';
 import Link from '../components/Link.astro';
 import Projects from '../components/Projects.astro';
+import RecentPhotos from '../components/photos/RecentPhotos.astro';
 import RecentPosts from '../components/posts/RecentPosts.astro';
 import Resume from '../components/Resume.astro';
 ---
@@ -19,13 +20,14 @@ import Resume from '../components/Resume.astro';
   <div class="flex items-center flex-col sm:flex-row">
     <Image src={AboutPhoto} alt="Picture of Jeremy's face" width={400} height={400} class="rounded-full w-40 h-40" />
     <p class="pl-0 mt-2 sm:mt-0 sm:pl-6">
-      Delawarean by birth, Pennsylvanian by residence, and nomad at heart. Software engineer by trade at
-      <Link to="https://affirm.com">Affirm</Link>. Runner, hiker, camper, backpacker. Fan of video games, tech
-      enthusiast, and fledgling ultimate frisbee player. Ham radio operator.
+      Proud Delawarean. Software engineer by trade at <Link to="https://affirm.com">Affirm</Link>. Runner, hiker,
+      camper, backpacker. Fan of video games, tech enthusiast, fledgling ultimate Frisbee player, and
+      <Link to="/photos">amateur photographer</Link>. Ham radio operator.
     </p>
   </div>
 
   <RecentPosts />
+  <RecentPhotos />
   <Projects />
   <Resume />
 </Layout>

@@ -1,0 +1,348 @@
+<dialog id="lightbox" aria-label="Photo viewer" autofocus>
+  <div id="stage">
+    <img alt="" draggable="false" />
+  </div>
+  <p role="status" class="pointer-events-none absolute inset-0 grid place-items-center"></p>
+
+  <header class="controls absolute inset-x-0 top-0 flex items-center px-1">
+    <span id="counter" aria-live="polite" class="mr-auto pl-3 text-sm tabular-nums"></span>
+    <button
+      type="button"
+      class="arrow left-0"
+      id="previous"
+      title="Previous"
+      aria-label="Previous"
+      aria-keyshortcuts="ArrowLeft"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3l-9 9 9 9" /></svg>
+    </button>
+    <button type="button" class="arrow right-0" id="next" title="Next" aria-label="Next" aria-keyshortcuts="ArrowRight">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l9 9-9 9" /></svg>
+    </button>
+    <button
+      type="button"
+      id="info"
+      title="Photo information"
+      aria-label="Photo information"
+      aria-keyshortcuts="i"
+      popovertarget="camera-settings"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-9v.2" />
+      </svg>
+    </button>
+    <button type="button" id="zoom" title="Zoom" aria-label="Zoom" aria-keyshortcuts="z">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10" cy="10" r="6.5" />
+        <path d="M15 15l6 6M7 10h6" />
+        <path class="plus" d="M10 7v6" />
+      </svg>
+    </button>
+    <button type="button" id="close" title="Close" aria-label="Close" aria-keyshortcuts="Escape">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19L19 5" /></svg>
+    </button>
+  </header>
+  <aside id="camera-settings" popover="auto" aria-label="Camera settings"></aside>
+  <footer class="controls absolute inset-x-0 bottom-0 text-center">
+    <p id="caption" class="truncate" aria-live="polite"></p>
+    <div class="flex justify-center gap-5 text-sm">
+      <a id="original" target="_blank" rel="noopener" class="underline decoration-primary">View original ↗</a>
+      <button type="button" id="download" class="underline decoration-primary"></button>
+    </div>
+  </footer>
+</dialog>
+
+<script>
+  import { downloadName } from '../../photoUrls';
+  import { bindGestures } from './gestures';
+
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('#gallery a')];
+  const dialog = document.querySelector<HTMLDialogElement>('#lightbox')!;
+  const stage = dialog.querySelector<HTMLElement>('#stage')!;
+  const image = stage.querySelector('img')!;
+  const info = dialog.querySelector<HTMLButtonElement>('#info')!;
+  const panel = dialog.querySelector<HTMLElement>('#camera-settings')!;
+  const zoom = dialog.querySelector<HTMLButtonElement>('#zoom')!;
+  const original = dialog.querySelector<HTMLAnchorElement>('#original')!;
+  const download = dialog.querySelector<HTMLButtonElement>('#download')!;
+  const status = dialog.querySelector<HTMLElement>('[role=status]')!;
+  let index = 0;
+
+  const gestures = bindGestures(stage, image, {
+    previous: () => show(index - 1),
+    next: () => show(index + 1),
+    close: () => dialog.close(),
+    toggleControls: () => {
+      dialog.focus();
+      dialog.classList.toggle('quiet');
+    },
+  });
+
+  function show(next: number) {
+    index = (next + links.length) % links.length;
+    const link = links[index];
+    const { id, original: url, caption, size } = link.dataset;
+    gestures.reset();
+    dialog.classList.remove('quiet');
+    if (!dialog.open) {
+      dialog.showModal();
+      dialog.focus();
+    }
+    history.replaceState(history.state, '', `#${id}`);
+    dialog.querySelector('#counter')!.textContent = `${index + 1} / ${links.length}`;
+    dialog.querySelector('#caption')!.textContent = caption ?? '';
+    original.href = url!;
+    download.disabled = false;
+    download.textContent = `Download (${size})`;
+
+    const template = link.querySelector('template');
+    info.hidden = !template;
+    if (template) panel.replaceChildren(template.content.cloneNode(true));
+    else panel.hidePopover();
+
+    status.textContent = 'Loading…';
+    image.hidden = true;
+    stage.style.backgroundImage = `url("${link.querySelector('img')!.src}")`;
+    image.alt = caption || link.getAttribute('aria-label') || '';
+    image.src = link.href;
+  }
+
+  image.onload = () => {
+    stage.style.backgroundImage = '';
+    image.hidden = false;
+    status.textContent = '';
+    if (!dialog.open) return;
+    for (const offset of [-1, 1, 2].slice(0, links.length - 1)) {
+      const adjacent = links[(index + offset + links.length) % links.length];
+      new Image().src = adjacent.href;
+    }
+  };
+  image.onerror = () => {
+    status.textContent = 'Could not load the preview.';
+  };
+
+  download.onclick = async () => {
+    const url = original.href;
+    const label = `Download (${links[index].dataset.size})`;
+    download.disabled = true;
+    download.textContent = 'Downloading…';
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(response.statusText);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await response.blob());
+      link.download = downloadName(url);
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      if (original.href === url) download.textContent = label;
+    } catch {
+      if (original.href === url) download.textContent = 'Download failed. Retry';
+    } finally {
+      if (original.href === url) download.disabled = false;
+    }
+  };
+
+  for (const [i, link] of links.entries()) {
+    link.onclick = (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      show(i);
+    };
+  }
+
+  const previous = dialog.querySelector<HTMLButtonElement>('#previous')!;
+  const next = dialog.querySelector<HTMLButtonElement>('#next')!;
+  previous.hidden = next.hidden = links.length < 2;
+  previous.onclick = () => show(index - 1);
+  next.onclick = () => show(index + 1);
+  zoom.onclick = () => gestures.toggleZoom();
+  dialog.querySelector<HTMLButtonElement>('#close')!.onclick = () => dialog.close();
+  dialog.onclick = (event) => {
+    if (event.target === dialog) dialog.close();
+  };
+
+  dialog.onkeydown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    dialog.classList.remove('quiet');
+    switch (event.key.toLowerCase()) {
+      case 'i':
+        if (!info.hidden && !event.repeat) info.click();
+        break;
+      case 'z':
+        if (!event.repeat) gestures.toggleZoom();
+        break;
+      case 'arrowleft':
+        if (!gestures.pan(80, 0)) show(index - 1);
+        break;
+      case 'arrowright':
+        if (!gestures.pan(-80, 0)) show(index + 1);
+        break;
+      case 'arrowup':
+      case 'arrowdown':
+        gestures.pan(0, event.key === 'ArrowUp' ? 80 : -80);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  };
+
+  dialog.onclose = () => {
+    gestures.reset();
+    panel.hidePopover();
+    if (location.hash === `#${links[index].dataset.id}`) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  };
+
+  function openFromHash() {
+    const i = links.findIndex((link) => link.dataset.id === location.hash.slice(1));
+    if (i >= 0) show(i);
+    else if (dialog.open) dialog.close();
+  }
+  window.addEventListener('hashchange', openFromHash);
+  window.addEventListener('resize', gestures.reset);
+  openFromHash();
+</script>
+
+<style>
+  :global(html:has(#lightbox[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: none;
+    overflow: hidden;
+    background: black;
+    color: white;
+  }
+  dialog::backdrop {
+    background: black;
+  }
+  #stage {
+    position: absolute;
+    inset: 50px 0 86px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: center / contain no-repeat;
+    touch-action: none;
+    user-select: none;
+    cursor: zoom-out;
+  }
+  #stage img {
+    max-height: 100%;
+    max-width: 100%;
+    cursor: zoom-in;
+  }
+  #stage.zoomed img {
+    cursor: grab;
+  }
+  #stage.dragging img {
+    cursor: grabbing;
+  }
+  #stage.zoomed ~ header .plus,
+  [hidden] {
+    display: none;
+  }
+  .quiet .controls {
+    visibility: hidden;
+  }
+  header,
+  footer {
+    text-shadow: 0 1px 4px black;
+  }
+  header {
+    background: linear-gradient(rgb(0 0 0 / 55%), transparent);
+  }
+  header button {
+    width: 50px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+  }
+  svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1px 3px black);
+  }
+  .arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .arrow svg {
+    width: 32px;
+    height: 32px;
+  }
+  @media (hover: none) {
+    .arrow {
+      position: static;
+      transform: none;
+    }
+    header button {
+      width: 44px;
+    }
+    .arrow svg {
+      width: 22px;
+      height: 22px;
+    }
+  }
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -3px;
+  }
+  #camera-settings {
+    position: fixed;
+    inset: 54px 12px auto auto;
+    margin: 0;
+    padding: 16px;
+    width: min(21rem, 100vw - 24px);
+    max-height: calc(100dvh - 70px);
+    overflow: auto;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 10px;
+    background: rgb(20 22 26 / 95%);
+    color: white;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 30%);
+  }
+  footer {
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+    line-height: 1.8;
+    background: linear-gradient(transparent, rgb(0 0 0 / 70%));
+  }
+  footer a,
+  footer button {
+    padding-block: 8px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: appear 160ms ease-out;
+    }
+    #stage:not(.dragging) img {
+      transition: transform 180ms ease-out;
+    }
+    [role='status'] {
+      animation: appear 150ms 600ms both;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+</style>

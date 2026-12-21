@@ -32,3 +32,8 @@ netlify/functions/valid-slugs.json
 
 # Playwright MCP screenshots and logs
 .playwright-mcp/
+
+# Photo CLI
+photos-cli/.venv/
+__pycache__/
+.pytest_cache/
