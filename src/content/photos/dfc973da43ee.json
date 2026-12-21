@@ -1,0 +1,33 @@
+{
+  "id": "dfc973da43ee",
+  "filename": "IMG_0017.jpg",
+  "sha256": "dfc973da43eebe41fd431a891ccbb809dd20a7036a46cd96dab9d574075a29fb",
+  "exif": {
+    "camera": "OM-5MarkII",
+    "lens": "OM 12-45mm F4.0",
+    "iso": "800",
+    "focalLength": "45.0",
+    "aperture": "5.0",
+    "shutterSpeed": "0.0125"
+  },
+  "takenAt": "2026-04-19T18:14:13-05:00",
+  "original": {
+    "width": 3195,
+    "height": 4293,
+    "bytes": 10536640,
+    "format": "jpeg"
+  },
+  "thumbnail": {
+    "width": 357,
+    "height": 480,
+    "bytes": 17474,
+    "format": "webp"
+  },
+  "preview": {
+    "width": 1786,
+    "height": 2400,
+    "bytes": 403356,
+    "format": "webp"
+  },
+  "uploadedAt": "2026-12-21T16:20:20.804+00:00"
+}

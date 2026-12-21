@@ -1,0 +1,33 @@
+{
+  "id": "e20bf4813f85",
+  "filename": "MomLongwood-6702005.jpg",
+  "sha256": "e20bf4813f851c11b19715e771c55f5cd7811d20a8e8d6817ffd8cdbddfddf19",
+  "exif": {
+    "camera": "ILCE-6700",
+    "lens": "18-50mm F2.8 DC DN | Contemporary 021",
+    "iso": "100",
+    "focalLength": "50.0",
+    "aperture": "3.2",
+    "shutterSpeed": "0.0015625"
+  },
+  "takenAt": "2025-06-07T12:31:42-05:00",
+  "original": {
+    "width": 4128,
+    "height": 6192,
+    "bytes": 11961498,
+    "format": "jpeg"
+  },
+  "thumbnail": {
+    "width": 320,
+    "height": 480,
+    "bytes": 21204,
+    "format": "webp"
+  },
+  "preview": {
+    "width": 1600,
+    "height": 2400,
+    "bytes": 165564,
+    "format": "webp"
+  },
+  "uploadedAt": "2026-12-21T16:21:16.206+00:00"
+}

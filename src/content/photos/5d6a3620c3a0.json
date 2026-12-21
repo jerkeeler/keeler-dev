@@ -1,0 +1,33 @@
+{
+  "id": "5d6a3620c3a0",
+  "filename": "DSC00529.jpg",
+  "sha256": "5d6a3620c3a07c300fa53edbde407cc34d5e012f66780aa6ff7c42ee195d3399",
+  "exif": {
+    "camera": "ILCE-6100",
+    "lens": "30mm F1.4 DC DN | Contemporary 016",
+    "iso": "100",
+    "focalLength": "30.0",
+    "aperture": "3.2",
+    "shutterSpeed": "0.004"
+  },
+  "takenAt": "2024-07-01T17:16:16-04:00",
+  "original": {
+    "width": 6000,
+    "height": 3375,
+    "bytes": 9692819,
+    "format": "jpeg"
+  },
+  "thumbnail": {
+    "width": 480,
+    "height": 270,
+    "bytes": 21596,
+    "format": "webp"
+  },
+  "preview": {
+    "width": 2400,
+    "height": 1350,
+    "bytes": 164590,
+    "format": "webp"
+  },
+  "uploadedAt": "2026-12-21T16:20:12.214+00:00"
+}
