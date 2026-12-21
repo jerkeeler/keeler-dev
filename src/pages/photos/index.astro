@@ -14,12 +14,12 @@ const entries = await albums();
     {entries.map(({ id, title, cover, photos }) => <li>
       <a href={`/photos/${id}`} class="group block">
         <img
-          src={imageUrl(cover, 'thumbnail')}
-          width={cover.thumbnail.width}
-          height={cover.thumbnail.height}
+          src={imageUrl(cover, 'preview')}
+          width={cover.preview.width}
+          height={cover.preview.height}
           loading="lazy"
           alt={cover.alt ?? ''}
-          class="aspect-[3/2] object-cover w-full rounded-sm"
+          class="aspect-square object-cover w-full rounded-sm"
         />
         <div class="flex items-baseline justify-between gap-3 mt-2">
           <h2 class="text-xl font-semibold underline decoration-primary decoration-2 group-hover:decoration-dashed">

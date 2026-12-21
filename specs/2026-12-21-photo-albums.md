@@ -20,6 +20,6 @@ Exercise the CLI with real images and a simulated S3 service, including EXIF pri
 
 ## Local preview
 
-The screenshots use temporary albums with existing trail photos. The published gallery starts empty.
+The album index uses a centered square crop of the lightbox preview. The grid inside Longwood Gardens still loads thumbnails.
 
-![Desktop albums, mobile album and lightbox](2026-12-21-photo-albums.webp)
+![Longwood Gardens cover, album and lightbox on mobile](2026-12-21-photo-albums.webp)
