@@ -4,6 +4,7 @@ import H1 from '../../components/typography/H1.astro';
 import collectionOrder from '../../content/collection-order.json';
 import { photoCollections } from '../../gallery';
 import { orderedCollections } from '../../photos';
+import PhotoLicense from '../../components/photos/PhotoLicense.astro';
 import PhotoPreview from '../../components/photos/PhotoPreview.astro';
 
 const entries = orderedCollections(await photoCollections(), collectionOrder);
@@ -27,4 +28,5 @@ const entries = orderedCollections(await photoCollections(), collectionOrder);
       </a>
     </li>)}
   </ul>
+  <PhotoLicense />
 </Layout>

@@ -4,6 +4,7 @@ import H1 from '../../components/typography/H1.astro';
 import Link from '../../components/Link.astro';
 import CameraSettings from '../../components/photos/CameraSettings.astro';
 import Lightbox from '../../components/photos/Lightbox.astro';
+import PhotoLicense from '../../components/photos/PhotoLicense.astro';
 import { photoCollections } from '../../gallery';
 import { imageUrl } from '../../photoUrls';
 
@@ -39,5 +40,6 @@ const { collection } = Astro.props;
       <CameraSettings exif={photo.exif} />
     </a>)}
   </div>
+  <PhotoLicense />
   <Lightbox />
 </Layout>
