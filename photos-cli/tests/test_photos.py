@@ -90,7 +90,36 @@ def test_private_metadata_and_sizes(run, tmp_path, s3, ext):
             assert set(output.getexif()) <= {274}
             if ext == "jpg" and variant == "original":
                 assert output.tobytes() == Image.open(path).tobytes()
-    assert "missing alt" in run("verify")
+    assert "alt" not in photo
+    for args in [(), ("--local",)]:
+        assert run("verify", *args) == "Verified 1 photos, 0 pending deletions\n"
+
+
+def test_strict_verify_requires_captions_and_still_checks_storage(run, tmp_path, s3):
+    for color in ("red", "blue", "green"):
+        path = tmp_path / f"{color}.png"
+        Image.new("RGB", (12, 9), color).save(path)
+        run("add", "gardens", path)
+    db = catalog.Catalog()
+    missing, blank, empty = db.album("gardens")["photos"]
+    del db.photos[missing]["caption"]
+    db.photos[blank]["caption"] = "  "
+    for pid, photo in db.photos.items():
+        catalog.write(db.content / "photos" / f"{pid}.json", photo)
+
+    assert "Warning" not in run("verify")
+    assert "Verified 3 photos" in run("verify", "--local")
+    report = run("verify", "--strict", "--local", failure=True)
+    for pid in (missing, blank, empty):
+        assert f"{pid}: missing caption" in report
+
+    for pid, photo in db.photos.items():
+        photo["caption"] = "Pink tulips"
+        catalog.write(db.content / "photos" / f"{pid}.json", photo)
+    assert "Verified 3 photos" in run("verify", "--strict")
+    s3.delete_object(Bucket="photos", Key=objects(s3)[0])
+    assert "Missing photos/" in run("verify", "--strict", failure=True)
+    assert "Verified 3 photos" in run("verify", "--strict", "--local")
 
 
 def test_manual_import_and_membership(run, tmp_path, s3):

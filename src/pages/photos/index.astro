@@ -15,7 +15,7 @@ const entries = orderedAlbums(await albums(), albumOrder);
   <ul class="grid sm:grid-cols-2 gap-x-5 gap-y-8">
     {entries.map(({ id, title, cover, photos }) => <li>
       <a href={`/photos/${id}`} class="group block">
-        <PhotoPreview photo={cover} />
+        <PhotoPreview photo={cover} fallback={`${title} cover photo`} />
         <div class="flex items-baseline justify-between gap-3 mt-2">
           <h2 class="text-xl font-semibold underline decoration-primary decoration-2 group-hover:decoration-dashed">
             {title}

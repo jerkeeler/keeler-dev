@@ -54,7 +54,9 @@ Use IDs from `list`. Imports accept individual files or directories of single-fr
 
 Keep the source files outside this repository. The CLI never edits them. It hashes the source bytes with SHA-256 and uses a unique prefix as the photo ID. R2 stores the full-resolution download and 480px and 2400px WebP copies under `photos/<id>/`. The longest edge determines the size. Small images keep their dimensions. The CLI strips GPS and serial numbers. It copies JPEG coefficients and preserves orientation, and re-encodes PNG and WebP downloads losslessly.
 
-The CLI discards source names. The lightbox download uses `<id>-original.<ext>`. Edit `src/content/photos/<id>.json` to add `alt` and fill in the optional `"caption": ""` field. An empty caption leaves the lightbox text blank. Check capture times and camera details before committing. The CLI reads the EXIF capture time, assumes UTC when the offset is missing, and uses `--date` if the timestamp is missing or invalid. Date sorts fall back to upload time.
+The CLI discards source names. The lightbox download uses `<id>-original.<ext>`. Edit the optional `caption` in `src/content/photos/<id>.json` to set both the lightbox caption and image alt text. Without a caption, album covers use `<album name> cover photo`. Other images have empty alt text, and their links identify the album and photo number.
+
+Check capture times and camera details before committing. The CLI reads the EXIF capture time, assumes UTC when the offset is missing, and uses `--date` if the timestamp is missing or invalid. Date sorts fall back to upload time.
 
 To order the album index, list album slugs in `src/content/album-order.json`, for example `["longwood-gardens", "favorites"]`. The index shows these albums first, then appends unlisted albums by creation date, newest first. It skips missing slugs and repeats. Use `[]` to show all albums newest first.
 
@@ -89,7 +91,9 @@ uv run photos verify
 
 The dry run checks the live site's removal receipts. Pruning checks R2 source hashes before deleting each photo's three objects. It leaves unknown objects alone. Retry interrupted deletions by running prune again. Commit the updated queue. Cached copies expire naturally. Restoring old metadata after pruning requires uploading the source files again.
 
-`verify` checks album references and compares expected object keys and byte counts to R2. Investigate unexpected objects before deleting anything. Use `verify --local` to skip R2. Missing alt text produces a warning.
+`verify` checks album references and compares expected object keys and byte counts to R2. Investigate unexpected objects before deleting anything. Use `verify --local` to skip R2.
+
+Captions are optional by default. Run `uv run photos verify --strict` to also require a nonblank caption on every photo. It lists the affected photo IDs and exits with status 1 if any captions are missing. Combine `--strict --local` to check metadata and captions offline.
 
 ## Develop
 

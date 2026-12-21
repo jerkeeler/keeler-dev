@@ -94,9 +94,11 @@ test('downloads use the content ID, variant and correct extension', () => {
   }
 });
 
-test('captions default to empty and accept manual edits', () => {
+test('the caption is the only photo description and defaults to empty', () => {
   assert.equal(a.caption, '');
-  assert.equal(photoSchema.parse({ ...a, caption: 'Pink tulips' }).caption, 'Pink tulips');
+  const edited = photoSchema.parse({ ...a, caption: 'Pink tulips', alt: 'Old description' });
+  assert.equal(edited.caption, 'Pink tulips');
+  assert.equal('alt' in edited, false);
 });
 
 test('camera settings clean padded labels and format exposure values for the lightbox', () => {

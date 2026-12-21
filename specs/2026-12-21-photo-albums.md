@@ -13,7 +13,9 @@ Publish albums at `/photos` and `/photos/<slug>` without growing Git history wit
 - Discard source filenames. Use IDs or unique hash prefixes for selection and `<id>-original.<ext>` for downloads. Start each caption empty and preserve manual edits.
 - Deduplicate sources before processing. Run up to eight concurrent photo imports by default, allow `--workers` to override the limit and serialize metadata writes in input order.
 - Put a uv project in `photos-cli/`. Use Click, boto3, python-dotenv and ImageMagick. Keep secrets local. Upload an unscaled download, a 2400px WebP preview and a 480px WebP thumbnail under `photos/<id>/` on R2. Strip GPS and serial numbers from every variant. Keep only selected camera settings in Git.
-- Support create, add, list, remove, delete, verify and prune. Check every selector before mutating a batch. Preserve shared photos, captions and alt text. Report missing and unexpected objects without deleting unknown files.
+- Use the optional caption for both lightbox text and image alt text. When it is empty, use `<album name> cover photo` for the cover and label individual photo links with the album and photo number.
+- Allow empty captions during normal verification. In strict mode, report each photo without a nonblank caption and exit with an error.
+- Support create, add, list, remove, delete, verify and prune. Check every selector before mutating a batch. Preserve shared photos and captions. Report missing and unexpected objects without deleting unknown files.
 - Queue the last removal in Git. Publish a removal receipt with the static site. Require the same receipt on keeler.dev and no local references before deleting the three objects. Retry partial failures. Let Cloudflare expire cached copies.
 - Use the existing site layout, lazy thumbnails and an accessible lightbox with full-size viewing and downloading. Keep the index album-only. Skip empty and draft albums. Drafts do not protect public objects.
 - Show up to three distinct photos below Recent Posts on the homepage. Use capture time, fall back to upload time, and link to the photo in its first public album. Hide the section when no photos qualify.

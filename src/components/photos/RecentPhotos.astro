@@ -17,9 +17,10 @@ const entries = recentPhotos(await albums());
   <div class="grid grid-cols-3 gap-2 sm:gap-3">
     {entries.map(({ albumId, albumTitle, photo }, index) => <a
       href={`/photos/${albumId}#${photo.id}`}
+      aria-label={photo.caption ? undefined : `Recent photo ${index + 1} from ${albumTitle}`}
       class="overflow-hidden rounded-sm motion-safe:[&_img]:transition-transform hover:[&_img]:scale-105"
     >
-      <PhotoPreview photo={photo} fallback={`Recent photo ${index + 1} from ${albumTitle}`} />
+      <PhotoPreview photo={photo} />
     </a>)}
   </div>
 </Section>}

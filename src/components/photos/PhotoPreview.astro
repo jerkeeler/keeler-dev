@@ -16,7 +16,7 @@ const { photo, fallback = '' } = Astro.props;
     width={photo.thumbnail.width}
     height={photo.thumbnail.height}
     loading="lazy"
-    alt={photo.alt || photo.caption || fallback}
+    alt={photo.caption || fallback}
     class="aspect-square w-full object-cover rounded-sm"
   />
 </picture>

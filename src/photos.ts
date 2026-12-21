@@ -9,7 +9,6 @@ export const photoSchema = z
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
     takenAt: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).optional(),
     uploadedAt: z.iso.datetime({ offset: true }),
-    alt: z.string().optional(),
     caption: z.string().trim().default(''),
     exif: z.record(z.string(), z.string()).optional(),
     thumbnail: image,

@@ -213,15 +213,20 @@ def delete(catalog, selectors, dry_run, yes):
 
 @main.command()
 @click.option("--local", is_flag=True, help="Skip R2 inventory.")
+@click.option(
+    "--strict", is_flag=True, help="Require a nonblank caption for every photo."
+)
 @click.pass_obj
-def verify(catalog, local):
+def verify(catalog, local, strict):
     """Check metadata and R2 without changing anything."""
     errors = list(catalog.errors())
-    for pid, photo in catalog.photos.items():
-        if not photo.get("alt", "").strip():
-            click.echo(f"Warning: missing alt text for {pid}")
     if not local and not errors:
         errors.extend(Storage().errors(catalog))
+    if strict:
+        for pid, photo in catalog.photos.items():
+            caption = photo.get("caption")
+            if not isinstance(caption, str) or not caption.strip():
+                errors.append(f"{pid}: missing caption")
     if errors:
         raise click.ClickException("\n".join(errors))
     click.echo(
