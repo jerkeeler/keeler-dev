@@ -1,17 +1,17 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import H1 from '../../components/typography/H1.astro';
-import albumOrder from '../../content/album-order.json';
-import { albums } from '../../gallery';
-import { orderedAlbums } from '../../photos';
+import collectionOrder from '../../content/collection-order.json';
+import { photoCollections } from '../../gallery';
+import { orderedCollections } from '../../photos';
 import PhotoPreview from '../../components/photos/PhotoPreview.astro';
 
-const entries = orderedAlbums(await albums(), albumOrder);
+const entries = orderedCollections(await photoCollections(), collectionOrder);
 ---
 
-<Layout title="Photos" description="Photo albums by Jeremy Keeler.">
+<Layout title="Photos" description="Photo collections by Jeremy Keeler.">
   <H1>Photos</H1>
-  {entries.length === 0 && <p>No albums yet.</p>}
+  {entries.length === 0 && <p>No collections yet.</p>}
   <ul class="grid sm:grid-cols-2 gap-x-5 gap-y-8">
     {entries.map(({ id, title, cover, photos }) => <li>
       <a href={`/photos/${id}`} class="group block">

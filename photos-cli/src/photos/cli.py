@@ -31,7 +31,7 @@ class PhotoCLI(click.Group):
 @click.group(cls=PhotoCLI)
 @click.pass_context
 def main(ctx):
-    """Manage keeler.dev photo albums."""
+    """Manage keeler.dev photo collections."""
     catalog = Catalog()
     if ctx.invoked_subcommand != "verify":
         if errors := list(catalog.errors()):
@@ -45,16 +45,16 @@ def main(ctx):
 @click.option("--sort", type=click.Choice(SORTS), default="manual", show_default=True)
 @click.pass_obj
 def create(catalog, slug, title, sort):
-    """Create an empty album."""
-    if not title.strip() or not SLUG.fullmatch(slug) or slug in catalog.albums:
+    """Create an empty collection."""
+    if not title.strip() or not SLUG.fullmatch(slug) or slug in catalog.collections:
         raise click.ClickException("Choose a new lowercase, hyphen-separated slug")
-    catalog.albums[slug] = {
+    catalog.collections[slug] = {
         "title": title,
         "createdAt": date.today().isoformat(),
         "sort": sort,
         "photos": [],
     }
-    catalog.save_album(slug)
+    catalog.save_collection(slug)
 
 
 def plan_import(catalog, inputs):
@@ -122,8 +122,8 @@ def upload_photo(storage, pid, path, digest, fallback):
 )
 @click.pass_obj
 def add(catalog, slug, inputs, existing, fallback, dry_run, workers):
-    """Append files, directories or existing photos to an album."""
-    catalog.album(slug)
+    """Append files, directories or existing photos to a collection."""
+    catalog.collection(slug)
     if existing:
         for pid in catalog.select(inputs, catalog.photos):
             if dry_run:
@@ -170,16 +170,16 @@ def add(catalog, slug, inputs, existing, fallback, dry_run, workers):
 @click.argument("slug", required=False)
 @click.pass_obj
 def listing(catalog, slug):
-    """List albums or their photos in metadata order."""
+    """List collections or their photos in metadata order."""
     if slug:
-        for pid in catalog.album(slug)["photos"]:
+        for pid in catalog.collection(slug)["photos"]:
             photo = catalog.photos[pid]
             click.echo(
                 f"{pid}  {photo.get('takenAt','-')}  {photo['original']['bytes']:,} bytes  {photo.get('caption','')}".rstrip()
             )
         return
-    for name, album in catalog.albums.items():
-        click.echo(f"{name}  {len(album['photos'])} photos")
+    for name, collection in catalog.collections.items():
+        click.echo(f"{name}  {len(collection['photos'])} photos")
     total = sum(
         photo[k]["bytes"]
         for photo in catalog.photos.values()
@@ -195,8 +195,8 @@ def listing(catalog, slug):
 @click.option("--yes", "-y", is_flag=True)
 @click.pass_obj
 def remove(catalog, slug, selectors, dry_run, yes):
-    """Unlink photo IDs or unique hash prefixes from one album."""
-    ids = catalog.select(selectors, catalog.album(slug)["photos"])
+    """Unlink photo IDs or unique hash prefixes from one collection."""
+    ids = catalog.select(selectors, catalog.collection(slug)["photos"])
     catalog.remove(ids, {slug}, dry_run=dry_run, yes=yes)
 
 
@@ -206,9 +206,9 @@ def remove(catalog, slug, selectors, dry_run, yes):
 @click.option("--yes", "-y", is_flag=True)
 @click.pass_obj
 def delete(catalog, selectors, dry_run, yes):
-    """Remove photos from every album and queue their files for pruning."""
+    """Remove photos from every collection and queue their files for pruning."""
     ids = catalog.select(selectors, catalog.photos)
-    catalog.remove(ids, set(catalog.albums), dry_run=dry_run, yes=yes)
+    catalog.remove(ids, set(catalog.collections), dry_run=dry_run, yes=yes)
 
 
 @main.command()

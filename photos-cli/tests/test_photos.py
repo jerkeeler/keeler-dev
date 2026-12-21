@@ -101,7 +101,7 @@ def test_strict_verify_requires_captions_and_still_checks_storage(run, tmp_path,
         Image.new("RGB", (12, 9), color).save(path)
         run("add", "gardens", path)
     db = catalog.Catalog()
-    missing, blank, empty = db.album("gardens")["photos"]
+    missing, blank, empty = db.collection("gardens")["photos"]
     del db.photos[missing]["caption"]
     db.photos[blank]["caption"] = "  "
     for pid, photo in db.photos.items():
@@ -123,34 +123,34 @@ def test_strict_verify_requires_captions_and_still_checks_storage(run, tmp_path,
 
 
 def test_manual_import_and_membership(run, tmp_path, s3):
-    album = tmp_path / "trip"
-    album.mkdir()
-    make_photo(album / "IMG10.jpg")
-    make_photo(album / "IMG2.jpg", "red")
-    run("add", "gardens", album, "--dry-run")
+    collection = tmp_path / "trip"
+    collection.mkdir()
+    make_photo(collection / "IMG10.jpg")
+    make_photo(collection / "IMG2.jpg", "red")
+    run("add", "gardens", collection, "--dry-run")
     assert objects(s3) == []
-    run("add", "gardens", album)
-    run("add", "gardens", album)
+    run("add", "gardens", collection)
+    run("add", "gardens", collection)
     assert len(objects(s3)) == 6
     db = catalog.Catalog()
-    a, b = db.albums["gardens"]["photos"]
+    a, b = db.collections["gardens"]["photos"]
     assert a < b
-    db.albums["gardens"]["cover"] = b
-    db.save_album("gardens")
-    assert db.albums["gardens"]["sort"] == "manual"
+    db.collections["gardens"]["cover"] = b
+    db.save_collection("gardens")
+    assert db.collections["gardens"]["sort"] == "manual"
     run("create", "favorites", "--title", "Favorites")
     run("add", "favorites", "--id", a)
     assert "2 unique" in run("list")
     assert a in run("list", "favorites")
     run("remove", "gardens", a, "unknown", "-y", failure=True)
     run("remove", "gardens", a, b, "--dry-run")
-    assert catalog.Catalog().album("gardens")["photos"] == [a, b]
+    assert catalog.Catalog().collection("gardens")["photos"] == [a, b]
     run("remove", "gardens", a, b[:8], "-y")
     db = catalog.Catalog()
     assert set(db.pending) == {b} and set(db.photos) == {a}
-    assert "cover" not in db.album("gardens")
+    assert "cover" not in db.collection("gardens")
     assert len(objects(s3)) == 6
-    run("add", "gardens", album)
+    run("add", "gardens", collection)
     assert not catalog.Catalog().pending
     run("delete", a, b, "-y")
     assert set(catalog.Catalog().pending) == {a, b}
@@ -197,8 +197,8 @@ def test_reject_names_and_verify(run, tmp_path, s3):
     report = run("verify", failure=True)
     assert "Missing" in report and "Orphan" in report
     db = catalog.Catalog()
-    db.album("gardens").update(cover="bad", photos=["unknown", "unknown"])
-    db.save_album("gardens")
+    db.collection("gardens").update(cover="bad", photos=["unknown", "unknown"])
+    db.save_collection("gardens")
     report = run("verify", "--local", failure=True)
     assert (
         "missing photo" in report and "invalid cover" in report and "repeated" in report
@@ -213,7 +213,7 @@ def test_failed_upload_never_publishes_metadata(run, tmp_path, s3, monkeypatch):
     run("add", "gardens", make_photo(tmp_path / "one.jpg"), failure=True)
     assert (
         not catalog.Catalog().photos
-        and not catalog.Catalog().album("gardens")["photos"]
+        and not catalog.Catalog().collection("gardens")["photos"]
     )
 
 
@@ -245,8 +245,8 @@ def test_prune_refuses_foreign_object_or_active_id(run, tmp_path, s3, monkeypatc
     s3.put_object(Bucket="photos", Key=objects(s3)[-1], Body=b"unknown")
     assert "hash mismatch" in run("prune", "-y", failure=True)
     assert len(objects(s3)) == 3
-    db.album("gardens")["photos"] = [pid]
-    db.save_album("gardens")
+    db.collection("gardens")["photos"] = [pid]
+    db.save_collection("gardens")
     assert "still referenced" in run("prune", "-y", failure=True)
     assert len(objects(s3)) == 3
 
@@ -295,7 +295,7 @@ def test_parallel_import_order_and_duplicates(run, tmp_path, s3, monkeypatch, wo
     args = [] if workers == 8 else ["--workers", str(workers)]
     run("add", "gardens", *paths, paths[0], *args)
     db = catalog.Catalog()
-    assert db.album("gardens")["photos"] == ids
+    assert db.collection("gardens")["photos"] == ids
     assert sorted(completed) == sorted(ids)
     assert len(objects(s3)) == 24
     if workers > 1:
@@ -319,7 +319,7 @@ def test_partial_failure_saves_successes_and_can_retry(run, tmp_path, s3, monkey
     with monkeypatch.context() as patch:
         patch.setattr(storage.Storage, "upload", fail_one)
         assert ids[0] in run("add", "gardens", *paths, failure=True)
-    assert catalog.Catalog().album("gardens")["photos"] == [ids[1]]
+    assert catalog.Catalog().collection("gardens")["photos"] == [ids[1]]
     assert len(objects(s3)) == 3
     run("add", "gardens", *paths)
     assert len(objects(s3)) == 6

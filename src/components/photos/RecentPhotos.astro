@@ -1,23 +1,23 @@
 ---
-import { albums } from '../../gallery';
+import { photoCollections } from '../../gallery';
 import { recentPhotos } from '../../photos';
 import PhotoPreview from './PhotoPreview.astro';
 import Link from '../Link.astro';
 import Section from '../Section.astro';
 import H2 from '../typography/H2.astro';
 
-const entries = recentPhotos(await albums());
+const entries = recentPhotos(await photoCollections());
 ---
 
 {entries.length > 0 && <Section>
   <div class="flex flex-wrap items-baseline justify-between gap-x-3">
     <H2 id="recent-photos">Recent Photos</H2>
-    <Link to="/photos">All albums →</Link>
+    <Link to="/photos">All collections →</Link>
   </div>
   <div class="grid grid-cols-3 gap-2 sm:gap-3">
-    {entries.map(({ albumId, albumTitle, photo }, index) => <a
-      href={`/photos/${albumId}#${photo.id}`}
-      aria-label={photo.caption ? undefined : `Recent photo ${index + 1} from ${albumTitle}`}
+    {entries.map(({ collectionId, collectionTitle, photo }, index) => <a
+      href={`/photos/${collectionId}#${photo.id}`}
+      aria-label={photo.caption ? undefined : `Recent photo ${index + 1} from ${collectionTitle}`}
       class="overflow-hidden rounded-sm motion-safe:[&_img]:transition-transform hover:[&_img]:scale-105"
     >
       <PhotoPreview photo={photo} />

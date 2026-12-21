@@ -48,6 +48,6 @@ Make sure images are in a reasonable format before adding them to the website. B
 mogrify -resize 1000 -quality 75 -format jpg *.*
 ```
 
-## Photo albums
+## Photo collections
 
-See the [photo CLI guide](photos-cli/README.md) for installation, R2 configuration, publishing and cleanup. Keep image files outside the repository. Astro reads album and photo metadata from `src/content/`.
+See the [photo CLI guide](photos-cli/README.md) for installation, R2 configuration, publishing and cleanup. Keep image files outside the repository. Astro reads collection and photo metadata from `src/content/`.

@@ -17,7 +17,7 @@ export const photoSchema = z
   })
   .refine((p) => p.sha256.startsWith(p.id), 'Photo ID must match its source hash');
 
-export const albumSchema = z
+export const collectionSchema = z
   .object({
     title: z.string().min(1),
     createdAt: z.iso.date(),
@@ -27,11 +27,11 @@ export const albumSchema = z
     sort: z.enum(['manual', 'takenAt-asc', 'takenAt-desc', 'uploadedAt-desc']).default('manual'),
     photos: z.array(id),
   })
-  .refine((a) => new Set(a.photos).size === a.photos.length, 'Duplicate photo in album')
-  .refine((a) => !a.cover || a.photos.includes(a.cover), 'Cover must belong to the album');
+  .refine((c) => new Set(c.photos).size === c.photos.length, 'Duplicate photo in collection')
+  .refine((c) => !c.cover || c.photos.includes(c.cover), 'Cover must belong to the collection');
 
 export type Photo = z.infer<typeof photoSchema>;
-type Album = z.infer<typeof albumSchema>;
+type Collection = z.infer<typeof collectionSchema>;
 
 export function cameraSettings(exif: Photo['exif'] = {}) {
   const rows: [string, string][] = [];
@@ -56,44 +56,44 @@ export function cameraSettings(exif: Photo['exif'] = {}) {
   return rows;
 }
 
-type PhotoAlbum = Pick<Album, 'title' | 'draft'> & { id: string; photos: Photo[] };
+type PhotoCollection = Pick<Collection, 'title' | 'draft'> & { id: string; photos: Photo[] };
 
-export function orderedAlbums<T extends { id: string }>(albums: T[], order: string[]) {
-  const remaining = new Map(albums.map((album) => [album.id, album]));
+export function orderedCollections<T extends { id: string }>(collections: T[], order: string[]) {
+  const remaining = new Map(collections.map((collection) => [collection.id, collection]));
   const selected: T[] = [];
   for (const slug of order) {
-    const album = remaining.get(slug);
-    if (!album) continue;
-    selected.push(album);
+    const collection = remaining.get(slug);
+    if (!collection) continue;
+    selected.push(collection);
     remaining.delete(slug);
   }
   return [...selected, ...remaining.values()];
 }
 
-export function recentPhotos(albums: PhotoAlbum[]) {
-  const unique = new Map<string, { albumId: string; albumTitle: string; photo: Photo }>();
-  for (const album of albums) {
-    if (album.draft) continue;
-    for (const photo of album.photos) {
+export function recentPhotos(collections: PhotoCollection[]) {
+  const unique = new Map<string, { collectionId: string; collectionTitle: string; photo: Photo }>();
+  for (const collection of collections) {
+    if (collection.draft) continue;
+    for (const photo of collection.photos) {
       if (unique.has(photo.id)) continue;
-      unique.set(photo.id, { albumId: album.id, albumTitle: album.title, photo });
+      unique.set(photo.id, { collectionId: collection.id, collectionTitle: collection.title, photo });
     }
   }
   const time = (photo: Photo) => Date.parse(photo.takenAt ?? photo.uploadedAt);
   return [...unique.values()].sort((a, b) => time(b.photo) - time(a.photo)).slice(0, 3);
 }
 
-export function orderedPhotos(album: Album, photos: Map<string, Photo>) {
-  const entries = album.photos.map((id) => {
+export function orderedPhotos(collection: Collection, photos: Map<string, Photo>) {
+  const entries = collection.photos.map((id) => {
     const photo = photos.get(id);
-    if (!photo) throw new Error(`Missing photo ${id} in ${album.title}`);
+    if (!photo) throw new Error(`Missing photo ${id} in ${collection.title}`);
     return photo;
   });
-  if (album.sort === 'manual') return entries;
+  if (collection.sort === 'manual') return entries;
   const time = (photo: Photo) =>
-    Date.parse(album.sort === 'uploadedAt-desc' ? photo.uploadedAt : (photo.takenAt ?? photo.uploadedAt));
+    Date.parse(collection.sort === 'uploadedAt-desc' ? photo.uploadedAt : (photo.takenAt ?? photo.uploadedAt));
   return entries.sort((a, b) => {
     const delta = time(a) - time(b);
-    return album.sort === 'takenAt-asc' ? delta : -delta;
+    return collection.sort === 'takenAt-asc' ? delta : -delta;
   });
 }
