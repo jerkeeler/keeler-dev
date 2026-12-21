@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { albumSchema, imageUrl, orderedPhotos, photoSchema } from './photos.ts';
+import { albumSchema, imageUrl, orderedPhotos, photoSchema, recentPhotos } from './photos.ts';
 
 const image = { width: 320, height: 240, bytes: 7000, format: 'webp' };
 function photo(id: string, filename: string, uploadedAt: string, takenAt?: string) {
@@ -21,6 +21,26 @@ const b = photo('bbbbbbbbbbbb', 'IMG2.jpg', '2026-01-01T01:00:00Z', '2025-01-01'
 const c = photo('cccccccccccc', 'IMG3.jpg', '2025-05-01T01:00:00Z');
 const photos = new Map([c, b, a].map((entry) => [entry.id, entry]));
 const album = { title: 'Gardens', createdAt: '2026-01-01', photos: [a.id, c.id, b.id] };
+
+test('recent photos use capture time, fall back to upload time and link shared photos once', () => {
+  const gardens = { id: 'gardens', title: 'Gardens', photos: [a, b], draft: false };
+  const oldest = photo('dddddddddddd', 'IMG4.jpg', '2026-02-02T00:00:00Z', '2023-01-01');
+  const favorites = { ...gardens, id: 'favorites', title: 'Favorites', photos: [oldest, b, c] };
+  assert.deepEqual(recentPhotos([gardens, favorites]), [
+    { albumId: 'favorites', albumTitle: 'Favorites', photo: c },
+    { albumId: 'gardens', albumTitle: 'Gardens', photo: b },
+    { albumId: 'gardens', albumTitle: 'Gardens', photo: a },
+  ]);
+  assert.deepEqual(gardens.photos, [a, b]);
+});
+
+test('recent photos omit drafts and handle fewer than three public photos', () => {
+  const draft = { id: 'draft', title: 'Draft', photos: [a, b, c], draft: true };
+  assert.deepEqual(recentPhotos([draft]), []);
+  assert.deepEqual(recentPhotos([{ ...draft, id: 'one', title: 'One', draft: false, photos: [a] }]), [
+    { albumId: 'one', albumTitle: 'One', photo: a },
+  ]);
+});
 
 test('manual order follows the album file and other sorts leave it unchanged', () => {
   for (const [sort, expected] of [
