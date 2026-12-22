@@ -48,11 +48,11 @@ uv run photos add favorites --id a8f32c91d842 b71e28f93c12
 uv run photos verify
 ```
 
-Use IDs from `list`. Imports accept individual files or directories of single-frame JPEG, PNG and WebP photos. The CLI reads one directory level. It appends photos in argument order and sorts each directory by content hash. Pass individual paths in your preferred order or rearrange the IDs in the album JSON.
+Use IDs from `list`. Imports accept individual files or directories of single-frame JPEG photos. The CLI warns about PNG and WebP files and skips them. The CLI reads one directory level. It appends photos in argument order and sorts each directory by content hash. Pass individual paths in your preferred order or rearrange the IDs in the album JSON.
 
 `add` processes and uploads up to eight photos at once. Use `--workers 1` for serial imports or lower the worker count if memory or bandwidth is limited. The CLI saves successful uploads in order even if another photo fails. Fix the error and rerun the import to append missing photos. Repeated imports skip identical files and preserve your edits.
 
-Keep the source files outside this repository. The CLI never edits them. It hashes the source bytes with SHA-256 and uses a unique prefix as the photo ID. R2 stores the full-resolution download and 480px and 2400px WebP copies under `photos/<id>/`. The longest edge determines the size. Small images keep their dimensions. The CLI strips GPS and serial numbers, then writes Jeremy Keeler as the EXIF artist and a CC BY-NC 4.0 copyright notice to all three files. It copies JPEG coefficients and preserves orientation, and re-encodes PNG and WebP downloads losslessly.
+Keep the source files outside this repository. The CLI never edits them. It hashes the source bytes with SHA-256 and uses a unique prefix as the photo ID. R2 stores the full-resolution download and 480px and 2400px WebP copies under `photos/<id>/`. The longest edge determines the size. Small images keep their dimensions. The CLI strips GPS and serial numbers, then writes Jeremy Keeler's credit and the CC BY-NC 4.0 license to all three files as EXIF and IPTC (XMP) metadata. It copies JPEG coefficients and preserves orientation.
 
 The CLI discards source names. The lightbox download uses `<id>-original.<ext>`. Edit the optional `caption` in `src/content/photos/<id>.json` to set both the lightbox caption and image alt text. Without a caption, album covers use `<album name> cover photo`. Other images have empty alt text, and their links identify the album and photo number.
 

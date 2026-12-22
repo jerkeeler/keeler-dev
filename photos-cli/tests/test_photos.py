@@ -2,15 +2,16 @@ import hashlib
 import json
 from io import BytesIO
 from threading import Barrier, Event, Lock
+from xml.etree import ElementTree
 
 import boto3
 import piexif
 import pytest
 from click.testing import CliRunner
 from moto import mock_aws
-from PIL import Image
+from PIL import Image, ImageCms
 
-from photos import catalog, cli, images, storage
+from photos import catalog, cli, credit, images, storage
 
 
 @pytest.fixture
@@ -66,9 +67,8 @@ def objects(s3):
     return [o["Key"] for o in s3.list_objects_v2(Bucket="photos").get("Contents", [])]
 
 
-@pytest.mark.parametrize("ext", ["jpg", "png", "webp"])
-def test_private_metadata_and_sizes(run, tmp_path, s3, ext):
-    path = make_photo(tmp_path / f"orchid.{ext}")
+def test_private_metadata_and_sizes(run, tmp_path, s3):
+    path = make_photo(tmp_path / "orchid.jpg")
     before = path.read_bytes()
     output = run("add", "gardens", path)
     assert path.read_bytes() == before
@@ -89,35 +89,65 @@ def test_private_metadata_and_sizes(run, tmp_path, s3, ext):
         with Image.open(BytesIO(body)) as output:
             tags = dict(output.getexif())
             orientation = tags.pop(274, None)
-            assert orientation == (
-                6 if ext == "jpg" and variant == "original" else None
-            )
-            assert tags == images.CREDIT
-            if ext == "jpg" and variant == "original":
+            assert orientation == (6 if variant == "original" else None)
+            assert tags == credit.EXIF
+            assert output.info["xmp"] == credit.XMP
+            if variant == "original":
                 assert output.tobytes() == Image.open(path).tobytes()
     assert "alt" not in photo
     for args in [(), ("--local",)]:
         assert run("verify", *args) == "Verified 1 photos, 0 pending deletions\n"
 
 
-def test_credit_replaces_source_author_and_keeps_16_bit_png(tmp_path):
-    source = tmp_path / "source.png"
+def test_credit_replaces_source_author_and_keeps_color_profile(tmp_path):
+    source = tmp_path / "source.jpg"
     exif = piexif.dump({"0th": {315: b"Someone Else", 33432: b"Someone Else"}})
-    Image.new("I;16", (12, 9), 4097).save(source, exif=exif)
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    Image.new("RGB", (12, 9), "teal").save(
+        source, exif=exif, xmp=b"Someone Else", icc_profile=profile
+    )
     output = tmp_path / "output"
     output.mkdir()
     _, files = images.generate(source, output, None)
     assert files.keys() == {"original", "thumbnail", "preview"}
     for path in files.values():
+        assert b"Someone Else" not in path.read_bytes()
         with Image.open(path) as image:
-            assert dict(image.getexif()) == images.CREDIT
+            assert dict(image.getexif()) == credit.EXIF
+            assert image.info["xmp"] == credit.XMP
     with Image.open(files["original"]) as image:
-        assert image.getpixel((0, 0)) == 4097
+        assert image.info["icc_profile"] == profile
+
+
+@pytest.mark.parametrize("args", [(), ("--dry-run",)])
+def test_import_warns_about_other_formats_and_keeps_jpegs(run, tmp_path, s3, args):
+    folder = tmp_path / "mixed"
+    folder.mkdir()
+    make_photo(folder / "keep.jpg")
+    Image.new("RGB", (12, 9)).save(folder / "graphic.png")
+    Image.new("RGB", (12, 9)).save(folder / "disguised.jpg", format="PNG")
+    output = run("add", "gardens", folder, *args)
+    assert "skipped graphic.png, not a JPEG" in output
+    assert "skipped disguised.jpg, not a JPEG" in output
+    assert "keep.jpg" not in output
+    assert len(catalog.Catalog().photos) == (0 if args else 1)
+    only_png = run("add", "gardens", folder / "graphic.png", *args, failure=True)
+    assert "No JPEG photos to import" in only_png
+
+
+def test_xmp_names_the_fields_google_reads():
+    root = ElementTree.fromstring(credit.XMP)
+    attributes = {k.split("}")[1]: v for e in root.iter() for k, v in e.items()}
+    assert root.find(".//{*}creator//{*}li").text == "Jeremy Keeler"
+    assert root.find(".//{*}rights//{*}li").text.startswith("Copyright Jeremy Keeler")
+    assert attributes["Credit"] == "Jeremy Keeler"
+    assert attributes["WebStatement"] == credit.LICENSE_URL
+    assert root.find(".//{*}LicensorURL").text == "https://keeler.dev/photos/license"
 
 
 def test_strict_verify_requires_captions_and_still_checks_storage(run, tmp_path, s3):
     for color in ("red", "blue", "green"):
-        path = tmp_path / f"{color}.png"
+        path = tmp_path / f"{color}.jpg"
         Image.new("RGB", (12, 9), color).save(path)
         run("add", "gardens", path)
     db = catalog.Catalog()
@@ -205,11 +235,11 @@ def test_prune_fails_closed_and_retries(run, tmp_path, s3, monkeypatch):
 
 
 def test_reject_names_and_verify(run, tmp_path, s3):
-    path = tmp_path / "one.png"
+    path = tmp_path / "one.jpg"
     for color in ("red", "green"):
         Image.new("RGB", (12, 9), color).save(path)
         run("add", "gardens", path, "--date", "2022-04-12")
-    assert "matched 0" in run("delete", "one.png", "-y", failure=True)
+    assert "matched 0" in run("delete", "one.jpg", "-y", failure=True)
     assert len(catalog.Catalog().photos) == 2
     assert "2022-04-12" in run("list", "gardens")
     s3.delete_object(Bucket="photos", Key=objects(s3)[0])
@@ -292,8 +322,8 @@ def test_collision_only_extends_the_new_id(run):
 def test_parallel_import_order_and_duplicates(run, tmp_path, s3, monkeypatch, workers):
     paths = []
     for index in range(8):
-        path = tmp_path / f"private-{index}.png"
-        Image.new("RGB", (20, 10), (index, 10, 20)).save(path)
+        path = tmp_path / f"private-{index}.jpg"
+        Image.new("RGB", (20, 10), (index * 30, 10, 20)).save(path)
         paths.append(path)
     ids = [hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in paths]
     barrier = Barrier(workers, timeout=10)

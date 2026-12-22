@@ -10,7 +10,8 @@ from botocore.exceptions import ClientError
 from dotenv import load_dotenv
 
 from . import catalog
-from .images import EXTENSIONS
+
+EXTENSIONS = {"jpeg": "jpg", "png": "png", "webp": "webp"}
 
 
 def keys(pid, fmt):
