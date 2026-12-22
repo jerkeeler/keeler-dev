@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  collectionSchema,
-  cameraSettings,
-  orderedCollections,
-  orderedPhotos,
-  photoSchema,
-  recentPhotos,
-} from './photos.ts';
+import { albumSchema, cameraSettings, orderedAlbums, orderedPhotos, photoSchema, recentPhotos } from './photos.ts';
 import { downloadName, imageUrl } from './photoUrls.ts';
 
 const image = { width: 320, height: 240, bytes: 7000, format: 'webp' };
@@ -27,18 +20,18 @@ const a = photo('aaaaaaaaaaaa', '2026-02-01T01:00:00Z', '2024-01-01');
 const b = photo('bbbbbbbbbbbb', '2026-01-01T01:00:00Z', '2025-01-01');
 const c = photo('cccccccccccc', '2025-05-01T01:00:00Z');
 const photos = new Map([c, b, a].map((entry) => [entry.id, entry]));
-const collection = { title: 'Gardens', createdAt: '2026-01-01', photos: [a.id, c.id, b.id] };
+const album = { title: 'Gardens', createdAt: '2026-01-01', photos: [a.id, c.id, b.id] };
 
-test('the collection index lists selected slugs first and appends the rest in their existing order', () => {
-  const collections = ['newest', 'gardens', 'trails', 'favorites'].map((id) => ({ id }));
+test('the album index lists selected slugs first and appends the rest in their existing order', () => {
+  const albums = ['newest', 'gardens', 'trails', 'favorites'].map((id) => ({ id }));
   const order = ['favorites', 'missing', 'gardens', 'favorites'];
   assert.deepEqual(
-    orderedCollections(collections, order).map((a) => a.id),
+    orderedAlbums(albums, order).map((a) => a.id),
     ['favorites', 'gardens', 'newest', 'trails']
   );
-  assert.deepEqual(orderedCollections(collections, []), collections);
-  assert.deepEqual(orderedCollections([], order), []);
-  assert.equal(collections[0].id, 'newest');
+  assert.deepEqual(orderedAlbums(albums, []), albums);
+  assert.deepEqual(orderedAlbums([], order), []);
+  assert.equal(albums[0].id, 'newest');
 });
 
 test('recent photos use capture time, fall back to upload time and link shared photos once', () => {
@@ -46,9 +39,9 @@ test('recent photos use capture time, fall back to upload time and link shared p
   const oldest = photo('dddddddddddd', '2026-02-02T00:00:00Z', '2023-01-01');
   const favorites = { ...gardens, id: 'favorites', title: 'Favorites', photos: [oldest, b, c] };
   assert.deepEqual(recentPhotos([gardens, favorites]), [
-    { collectionId: 'favorites', collectionTitle: 'Favorites', photo: c },
-    { collectionId: 'gardens', collectionTitle: 'Gardens', photo: b },
-    { collectionId: 'gardens', collectionTitle: 'Gardens', photo: a },
+    { albumId: 'favorites', albumTitle: 'Favorites', photo: c },
+    { albumId: 'gardens', albumTitle: 'Gardens', photo: b },
+    { albumId: 'gardens', albumTitle: 'Gardens', photo: a },
   ]);
   assert.deepEqual(gardens.photos, [a, b]);
 });
@@ -57,11 +50,11 @@ test('recent photos omit drafts and handle fewer than three public photos', () =
   const draft = { id: 'draft', title: 'Draft', photos: [a, b, c], draft: true };
   assert.deepEqual(recentPhotos([draft]), []);
   assert.deepEqual(recentPhotos([{ ...draft, id: 'one', title: 'One', draft: false, photos: [a] }]), [
-    { collectionId: 'one', collectionTitle: 'One', photo: a },
+    { albumId: 'one', albumTitle: 'One', photo: a },
   ]);
 });
 
-test('manual order follows the collection file and other sorts leave it unchanged', () => {
+test('manual order follows the album file and other sorts leave it unchanged', () => {
   for (const [sort, expected] of [
     [undefined, [a, c, b]],
     ['manual', [a, c, b]],
@@ -69,19 +62,19 @@ test('manual order follows the collection file and other sorts leave it unchange
     ['takenAt-desc', [c, b, a]],
     ['uploadedAt-desc', [a, b, c]],
   ] as const) {
-    assert.deepEqual(orderedPhotos(collectionSchema.parse({ ...collection, sort }), photos), expected);
+    assert.deepEqual(orderedPhotos(albumSchema.parse({ ...album, sort }), photos), expected);
   }
-  assert.deepEqual(collection.photos, [a.id, c.id, b.id]);
+  assert.deepEqual(album.photos, [a.id, c.id, b.id]);
 });
 
 test('missing or duplicate members, invalid IDs and unrelated covers fail validation', () => {
-  assert.throws(() => orderedPhotos(collectionSchema.parse(collection), new Map()), /Missing photo/);
-  assert.throws(() => collectionSchema.parse({ ...collection, cover: 'dddddddddddd' }));
-  assert.throws(() => collectionSchema.parse({ ...collection, photos: [a.id, a.id] }));
+  assert.throws(() => orderedPhotos(albumSchema.parse(album), new Map()), /Missing photo/);
+  assert.throws(() => albumSchema.parse({ ...album, cover: 'dddddddddddd' }));
+  assert.throws(() => albumSchema.parse({ ...album, photos: [a.id, a.id] }));
   assert.throws(() => photoSchema.parse({ ...a, id: b.id }));
 });
 
-test('R2 paths are independent of the collection and caption', () => {
+test('R2 paths are independent of the album and caption', () => {
   assert.equal(imageUrl(a, 'original'), 'https://images.keeler.dev/photos/aaaaaaaaaaaa/original.jpg');
   assert.equal(imageUrl(a, 'preview'), 'https://images.keeler.dev/photos/aaaaaaaaaaaa/preview.webp');
   assert.equal(imageUrl(c, 'thumbnail'), 'https://images.keeler.dev/photos/cccccccccccc/thumbnail.webp');

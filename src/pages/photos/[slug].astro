@@ -5,24 +5,24 @@ import Link from '../../components/Link.astro';
 import CameraSettings from '../../components/photos/CameraSettings.astro';
 import Lightbox from '../../components/photos/Lightbox.astro';
 import PhotoLicense from '../../components/photos/PhotoLicense.astro';
-import { photoCollections } from '../../gallery';
+import { albums } from '../../gallery';
 import { imageUrl } from '../../photoUrls';
 
 export async function getStaticPaths() {
-  return (await photoCollections()).map((collection) => ({ params: { slug: collection.id }, props: { collection } }));
+  return (await albums()).map((album) => ({ params: { slug: album.id }, props: { album } }));
 }
-type Props = { collection: Awaited<ReturnType<typeof photoCollections>>[number] };
-const { collection } = Astro.props;
+type Props = { album: Awaited<ReturnType<typeof albums>>[number] };
+const { album } = Astro.props;
 ---
 
-<Layout title={collection.title} description={collection.description ?? `Photographs from ${collection.title}.`}>
+<Layout title={album.title} description={album.description ?? `Photographs from ${album.title}.`}>
   <div class="mb-4"><Link to="/photos">← All collections</Link></div>
-  <H1>{collection.title}</H1>
-  {collection.description && <p class="mb-5">{collection.description}</p>}
+  <H1>{album.title}</H1>
+  {album.description && <p class="mb-5">{album.description}</p>}
   <div id="gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-    {collection.photos.map((photo, index) => <a
+    {album.photos.map((photo, index) => <a
       href={imageUrl(photo, 'preview')}
-      aria-label={photo.caption ? undefined : `${collection.title}, photo ${index + 1}`}
+      aria-label={photo.caption ? undefined : `${album.title}, photo ${index + 1}`}
       class="overflow-hidden rounded-sm"
       data-id={photo.id}
       data-original={imageUrl(photo, 'original')}

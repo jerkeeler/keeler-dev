@@ -28,7 +28,7 @@ class Catalog:
     def __init__(self):
         self.content = PROJECT.parent / "src/content"
         self.queue = PROJECT / "pending.json"
-        self.collections = read_entries(self.content / "collections")
+        self.albums = read_entries(self.content / "albums")
         self.photos = read_entries(self.content / "photos")
         self.pending = json.loads(self.queue.read_text())
         self.by_hash = {
@@ -37,13 +37,13 @@ class Catalog:
             for pid, entry in entries.items()
         }
 
-    def collection(self, slug):
-        if slug not in self.collections:
-            raise click.ClickException(f"No collection named {slug}")
-        return self.collections[slug]
+    def album(self, slug):
+        if slug not in self.albums:
+            raise click.ClickException(f"No album named {slug}")
+        return self.albums[slug]
 
-    def save_collection(self, slug):
-        write(self.content / "collections" / f"{slug}.json", self.collections[slug])
+    def save_album(self, slug):
+        write(self.content / "albums" / f"{slug}.json", self.albums[slug])
 
     def select(self, selectors, scope):
         selected = []
@@ -85,18 +85,18 @@ class Catalog:
         if pid in self.pending:
             del self.pending[pid]
             write(self.queue, self.pending)
-        ids = self.collection(slug)["photos"]
+        ids = self.album(slug)["photos"]
         if pid not in ids:
             ids.append(pid)
-            self.save_collection(slug)
+            self.save_album(slug)
             click.echo(f"Added {pid}")
         else:
-            click.echo(f"Already in collection: {pid}")
+            click.echo(f"Already in album: {pid}")
 
     def remove(self, ids, slugs, *, dry_run, yes):
         unused = []
         for pid in ids:
-            refs = {s for s, c in self.collections.items() if pid in c["photos"]}
+            refs = {s for s, a in self.albums.items() if pid in a["photos"]}
             remaining = refs - slugs
             click.echo(f"{pid} remove from {', '.join(sorted(refs & slugs))}")
             if remaining:
@@ -109,15 +109,13 @@ class Catalog:
         if not yes:
             click.confirm("Remove these photos?", abort=True)
         for slug in slugs:
-            collection = self.collection(slug)
-            if not set(ids).intersection(collection["photos"]):
+            album = self.album(slug)
+            if not set(ids).intersection(album["photos"]):
                 continue
-            collection["photos"] = [
-                pid for pid in collection["photos"] if pid not in ids
-            ]
-            if collection.get("cover") in ids:
-                collection.pop("cover")
-            self.save_collection(slug)
+            album["photos"] = [pid for pid in album["photos"] if pid not in ids]
+            if album.get("cover") in ids:
+                album.pop("cover")
+            self.save_album(slug)
         for pid in unused:
             photo = self.photos[pid]
             self.pending[pid] = {
@@ -135,19 +133,16 @@ class Catalog:
 
     def errors(self):
         referenced = set()
-        for slug, collection in self.collections.items():
-            ids = collection["photos"]
+        for slug, album in self.albums.items():
+            ids = album["photos"]
             referenced.update(ids)
-            if (
-                not SLUG.fullmatch(slug)
-                or collection.get("sort", "manual") not in SORTS
-            ):
+            if not SLUG.fullmatch(slug) or album.get("sort", "manual") not in SORTS:
                 yield f"{slug}: invalid slug or sort"
-            if not collection["title"].strip():
+            if not album["title"].strip():
                 yield f"{slug}: empty title"
             if len(set(ids)) != len(ids):
                 yield f"{slug}: repeated photo"
-            if "cover" in collection and collection["cover"] not in ids:
+            if "cover" in album and album["cover"] not in ids:
                 yield f"{slug}: invalid cover"
             for pid in set(ids) - self.photos.keys():
                 yield f"{slug}: missing photo {pid}"
@@ -175,7 +170,7 @@ class Catalog:
                 ):
                     yield f"{pid}: invalid {variant}"
             if pid not in referenced:
-                yield f"{pid}: no collection references"
+                yield f"{pid}: no album references"
         for pid, entry in self.pending.items():
             if (
                 not PHOTO_ID.fullmatch(pid)

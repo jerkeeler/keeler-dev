@@ -1,13 +1,13 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import H1 from '../../components/typography/H1.astro';
-import collectionOrder from '../../content/collection-order.json';
-import { photoCollections } from '../../gallery';
-import { orderedCollections } from '../../photos';
+import albumOrder from '../../content/album-order.json';
+import { albums } from '../../gallery';
+import { orderedAlbums } from '../../photos';
 import PhotoLicense from '../../components/photos/PhotoLicense.astro';
 import PhotoPreview from '../../components/photos/PhotoPreview.astro';
 
-const entries = orderedCollections(await photoCollections(), collectionOrder);
+const entries = orderedAlbums(await albums(), albumOrder);
 ---
 
 <Layout title="Photos" description="Photo collections by Jeremy Keeler.">
