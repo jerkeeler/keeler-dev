@@ -4,6 +4,7 @@ import H1 from '../../components/typography/H1.astro';
 import Link from '../../components/Link.astro';
 import CameraSettings from '../../components/photos/CameraSettings.astro';
 import Lightbox from '../../components/photos/Lightbox.astro';
+import PhotoLicense from '../../components/photos/PhotoLicense.astro';
 import { albums } from '../../gallery';
 import { imageUrl } from '../../photoUrls';
 
@@ -15,7 +16,7 @@ const { album } = Astro.props;
 ---
 
 <Layout title={album.title} description={album.description ?? `Photographs from ${album.title}.`}>
-  <div class="mb-4"><Link to="/photos">← All albums</Link></div>
+  <div class="mb-4"><Link to="/photos">← All collections</Link></div>
   <H1>{album.title}</H1>
   {album.description && <p class="mb-5">{album.description}</p>}
   <div id="gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
@@ -39,5 +40,6 @@ const { album } = Astro.props;
       <CameraSettings exif={photo.exif} />
     </a>)}
   </div>
+  <PhotoLicense photos={album.photos} />
   <Lightbox />
 </Layout>

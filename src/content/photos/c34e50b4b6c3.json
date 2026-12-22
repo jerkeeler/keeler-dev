@@ -14,20 +14,20 @@
   "original": {
     "width": 5184,
     "height": 3888,
-    "bytes": 17108271,
+    "bytes": 17109433,
     "format": "jpeg"
   },
   "thumbnail": {
     "width": 480,
     "height": 360,
-    "bytes": 31136,
+    "bytes": 32308,
     "format": "webp"
   },
   "preview": {
     "width": 2400,
     "height": 1800,
-    "bytes": 445452,
+    "bytes": 446624,
     "format": "webp"
   },
-  "uploadedAt": "2026-12-21T17:05:04.506+00:00"
+  "uploadedAt": "2026-12-22T00:19:10.248+00:00"
 }

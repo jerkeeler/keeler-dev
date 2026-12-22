@@ -78,6 +78,10 @@ def plan_import(catalog, inputs):
         batch = {}
         for source in paths:
             with source.open("rb") as stream:
+                if stream.read(3) != b"\xff\xd8\xff":
+                    click.echo(f"Warning: skipped {source.name}, not a JPEG", err=True)
+                    continue
+                stream.seek(0)
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
             batch[digest] = source
         for digest in sorted(batch):
@@ -86,6 +90,8 @@ def plan_import(catalog, inputs):
             seen.add(digest)
             pid = catalog.identify(digest, plan)
             plan[pid] = (batch[digest], digest)
+    if not plan:
+        raise click.ClickException("No JPEG photos to import")
     return plan
 
 
@@ -122,7 +128,7 @@ def upload_photo(storage, pid, path, digest, fallback):
 )
 @click.pass_obj
 def add(catalog, slug, inputs, existing, fallback, dry_run, workers):
-    """Append files, directories or existing photos to an album."""
+    """Append JPEG files, directories or existing photos to an album."""
     catalog.album(slug)
     if existing:
         for pid in catalog.select(inputs, catalog.photos):

@@ -1,0 +1,15 @@
+---
+import { photoLicenseData } from '../../photoLicense';
+import type { Photo } from '../../photos';
+
+interface Props {
+  photos: Photo[];
+}
+const data = photoLicenseData(Astro.props.photos);
+---
+
+<p class="mt-8 text-xs text-center text-gray-500 dark:text-gray-400">
+  I took all of these photos. You can use them for noncommercial purposes if you credit me, under
+  <a href="/photos/license" rel="license" class="underline whitespace-nowrap hover:decoration-dashed">CC BY-NC 4.0</a>.
+</p>
+{data.length > 0 && <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />}

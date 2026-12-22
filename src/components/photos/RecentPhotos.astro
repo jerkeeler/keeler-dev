@@ -12,7 +12,7 @@ const entries = recentPhotos(await albums());
 {entries.length > 0 && <Section>
   <div class="flex flex-wrap items-baseline justify-between gap-x-3">
     <H2 id="recent-photos">Recent Photos</H2>
-    <Link to="/photos">All albums →</Link>
+    <Link to="/photos">All photos →</Link>
   </div>
   <div class="grid grid-cols-3 gap-2 sm:gap-3">
     {entries.map(({ albumId, albumTitle, photo }, index) => <a

@@ -18,7 +18,8 @@ export default defineConfig({
   site: 'https://keeler.dev',
   // Astro 7 defaults to 'jsx', which drops the whitespace these templates rely on between inline elements.
   compressHTML: true,
-  integrations: [sitemap()],
+  // robots.txt blocks the contact form's success page.
+  integrations: [sitemap({ filter: (page) => page !== 'https://keeler.dev/contact/success/' })],
   vite: {
     plugins: [tailwindcss()],
   },
