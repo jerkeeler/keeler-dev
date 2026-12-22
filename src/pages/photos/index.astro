@@ -28,5 +28,5 @@ const entries = orderedAlbums(await albums(), albumOrder);
       </a>
     </li>)}
   </ul>
-  <PhotoLicense />
+  <PhotoLicense photos={entries.map(({ cover }) => cover)} />
 </Layout>

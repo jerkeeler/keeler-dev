@@ -4,9 +4,9 @@ import H1 from '../../components/typography/H1.astro';
 import Link from '../../components/Link.astro';
 // Creative Commons publishes this text under CC0. Never edit its wording.
 import legalCode from '../../assets/cc-by-nc-4.0.html?raw';
+import { LICENSE_URL } from '../../photoLicense';
 
-const LICENSE = 'https://creativecommons.org/licenses/by-nc/4.0/';
-const DEED = `${LICENSE}deed.en`;
+const DEED = `${LICENSE_URL}deed.en`;
 ---
 
 <Layout title="Photo License" description="How you can use Jeremy Keeler's photos under CC BY-NC 4.0.">
@@ -17,11 +17,11 @@ const DEED = `${LICENSE}deed.en`;
   >
     <p>
       I took all of the photos in <a href="/photos">my collections</a>, and I license them under
-      <a href={LICENSE} rel="license">Creative Commons Attribution-NonCommercial 4.0 International</a> (CC BY-NC 4.0).
-      You can credit me like this:
+      <a href={LICENSE_URL} rel="license">Creative Commons Attribution-NonCommercial 4.0 International</a> (CC BY-NC
+      4.0). You can credit me like this:
     </p>
     <blockquote>
-      <p>Photo by Jeremy Keeler (https://keeler.dev/photos), licensed under CC BY-NC 4.0 ({LICENSE})</p>
+      <p>Photo by Jeremy Keeler (https://keeler.dev/photos), licensed under CC BY-NC 4.0 ({LICENSE_URL})</p>
     </blockquote>
 
     <h2 id="summary">Summary</h2>
@@ -71,7 +71,7 @@ const DEED = `${LICENSE}deed.en`;
     <hr />
     <p class="text-sm">
       Creative Commons is not a party to this license and is not a law firm. It publishes the
-      <a href={`${LICENSE}legalcode.en`}>official legal text</a> and dedicates the wording to the public domain.
+      <a href={`${LICENSE_URL}legalcode.en`}>official legal text</a> and dedicates the wording to the public domain.
     </p>
   </div>
 </Layout>

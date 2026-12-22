@@ -40,6 +40,6 @@ const { album } = Astro.props;
       <CameraSettings exif={photo.exif} />
     </a>)}
   </div>
-  <PhotoLicense />
+  <PhotoLicense photos={album.photos} />
   <Lightbox />
 </Layout>

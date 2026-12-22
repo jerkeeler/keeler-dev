@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { albumSchema, cameraSettings, orderedAlbums, orderedPhotos, photoSchema, recentPhotos } from './photos.ts';
+import { photoLicenseData } from './photoLicense.ts';
 import { downloadName, imageUrl } from './photoUrls.ts';
 
 const image = { width: 320, height: 240, bytes: 7000, format: 'webp' };
@@ -78,6 +79,21 @@ test('R2 paths are independent of the album and caption', () => {
   assert.equal(imageUrl(a, 'original'), 'https://images.keeler.dev/photos/aaaaaaaaaaaa/original.jpg');
   assert.equal(imageUrl(a, 'preview'), 'https://images.keeler.dev/photos/aaaaaaaaaaaa/preview.webp');
   assert.equal(imageUrl(c, 'thumbnail'), 'https://images.keeler.dev/photos/cccccccccccc/thumbnail.webp');
+});
+
+test('license data covers the displayed and linked URL of every photo', () => {
+  const data = photoLicenseData([a, b]);
+  assert.deepEqual(
+    data.map((entry) => entry.contentUrl),
+    [a, b].flatMap((entry) => [imageUrl(entry, 'thumbnail'), imageUrl(entry, 'preview')])
+  );
+  for (const entry of data) {
+    assert.equal(entry['@type'], 'ImageObject');
+    assert.equal(entry.creator.name, 'Jeremy Keeler');
+    assert.equal(entry.license, 'https://creativecommons.org/licenses/by-nc/4.0/');
+    assert.equal(entry.acquireLicensePage, 'https://keeler.dev/photos/license');
+  }
+  assert.deepEqual(photoLicenseData([]), []);
 });
 
 test('downloads use the content ID, variant and correct extension', () => {
