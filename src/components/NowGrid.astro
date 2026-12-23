@@ -1,0 +1,26 @@
+---
+interface Props {
+  items: { title: string; image?: string; url: string }[];
+  shape: 'square' | 'portrait';
+}
+
+const { items, shape } = Astro.props;
+const portrait = shape === 'portrait';
+---
+
+<ul class="grid max-w-lg grid-cols-3 gap-4 sm:gap-8">
+  {items.map(({ title, image, url }) => <li>
+    <a href={url} class="group block text-sm text-balance wrap-anywhere sm:text-base">
+      {image && (
+        <img
+          src={image}
+          alt=""
+          width="300"
+          height={portrait ? 450 : 300}
+          class:list={['mb-2 w-full object-contain', portrait ? 'aspect-2/3 object-[left_bottom]' : 'aspect-square']}
+        />
+      )}
+      <span class="underline decoration-primary decoration-2 group-hover:decoration-dashed">{title}</span>
+    </a>
+  </li>)}
+</ul>

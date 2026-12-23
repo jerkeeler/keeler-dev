@@ -3,6 +3,9 @@
   publish = "dist/"
   command = "npm ci --ignore-scripts && npm run build"
 
+[[plugins]]
+  package = "/netlify/plugins/training"
+
 [[redirects]]
   from = "https://keeler-dev.netlify.app/*"
   to = "https://keeler.dev/:splat"

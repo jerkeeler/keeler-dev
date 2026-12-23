@@ -7,6 +7,8 @@
     "start": "node scripts/generate-valid-slugs.js && astro dev",
     "build": "node scripts/generate-valid-slugs.js && astro build",
     "preview": "astro preview",
+    "spotify:auth": "node --env-file=.env --experimental-strip-types scripts/now-auth.ts spotify",
+    "strava:auth": "node --env-file=.env --experimental-strip-types scripts/now-auth.ts strava",
     "astro": "astro",
     "format": "prettier --write .",
     "check": "astro check",
@@ -27,11 +29,13 @@
     "canvas-confetti": "^1.9.4",
     "classnames": "^2.5.1",
     "dompurify": "^3.5.1",
+    "hast-util-from-html": "^2.1.0",
     "rehype-figure": "^1.0.1",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "sharp": "^0.35.6",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

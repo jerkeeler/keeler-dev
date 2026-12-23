@@ -18,6 +18,36 @@ All commands are run from the root of the project, from a terminal:
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 | `npm test`                | Run the unit tests                               |
 
+## Now page
+
+Every build reads the three newest additions to the Goodreads Read shelf. Local and production builds request up to three top artists from Spotify for the last four weeks. The scheduled function triggers a Netlify build on Sundays at 00:00 UTC. If either service fails, the page links to the shelf or displays the manual Music links.
+
+Set `BUILD_HOOK` to the URL of the Netlify build hook targeting `main`. Select the Production context and Functions scope and mark the URL as secret. Deploy previews use the manual music links and omit Training. Keep provider credentials out of preview contexts and never upload the entire local `.env` file.
+
+### Connect Spotify
+
+1. Create a personal Web API app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) with a Premium account. Set the redirect URI to `http://127.0.0.1:8888/callback`.
+2. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in the gitignored root `.env`.
+3. Run `npm run spotify:auth` and open the URL it prints. Approve `user-top-read` within five minutes. The loopback callback saves `SPOTIFY_REFRESH_TOKEN` in `.env`.
+4. Run `npm run build` and `npm run preview` to check `/now/`. The artist names, links, and images in the generated page will be public after deployment.
+5. Copy only those three Spotify variables to [Netlify](https://app.netlify.com/projects/keeler-dev/configuration/env). Use the Production context and Builds scope. Mark the client secret and refresh token as secret. Never prefix these variables with `PUBLIC_`.
+
+[Spotify refresh tokens](https://developer.spotify.com/personal/documentation/web-api/concepts/refresh-tokens) expire after 180 days. Repeat step 3 and update the Netlify refresh token before rebuilding. Local builds save a replacement token if Spotify rotates it early. Hosted builds can only log a warning when this happens, so reconnect and update the Netlify token if you see that warning.
+
+### Connect Strava
+
+1. Create a single-athlete app in [Strava API settings](https://www.strava.com/settings/api) with callback domain `localhost`.
+2. Set `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in the root `.env`. Run `npm run strava:auth`, open the URL it prints, and grant `activity:read_all` to include Only You workouts. The callback saves `STRAVA_REFRESH_TOKEN`. If you previously granted `activity:read`, reconnect and replace the Netlify token.
+3. Preview locally with `npm run build` and `npm run preview`. Local builds refresh the token in `.env` when Strava replaces it.
+4. For weekly updates, set all three Strava variables in [Netlify](https://app.netlify.com/projects/keeler-dev/configuration/env) for **Production** with the **Functions** scope. Mark the client secret and refresh token as secret. Use the latest refresh token and remove the local copy after transferring it so local builds cannot invalidate the hosted token.
+5. After deployment, run `schedule-deploy` once in Netlify Functions to populate Training immediately, or wait for Sunday. The scheduled function saves the current totals and any rotated token in separate Netlify Blobs before calling `BUILD_HOOK`. It encrypts the rotated token using the original refresh token. If you reauthorize, update `STRAVA_REFRESH_TOKEN` in Netlify and redeploy.
+
+The build plugin passes the year, totals and cumulative weekly figures to Astro. Production builds publish the totals and sparklines. [Strava's API policy](https://www.strava.com/legal/api_policy) restricts display to the authenticated athlete. Review this restriction before enabling public updates.
+
+Training uses the current Eastern calendar year and each activity's local start date. Running includes trail and virtual runs. Walking excludes hikes. Workout time sums elapsed time for `Workout` and `WeightTraining` sessions, including breaks. The sparklines start at zero on January 1 and include the current partial week. Private activities contribute to the totals and trends. The site omits individual workouts and routes. A failed Strava refresh leaves the previous totals in place. Builds omit totals from prior years.
+
+Hover, tap or drag on any sparkline to see all three totals through the nearest weekly point. Use the arrow keys to step through weeks and Home or End to jump to the first or latest point. Move the pointer away, tap outside the charts or press Escape to restore the year-to-date view.
+
 ## Like notifications
 
 The production `like` function sends one email per IP address per post, on the first like. It uses the existing IP record to deduplicate clicks. The email includes the post link and total likes. Resend never receives the visitor's IP address or its hash.
