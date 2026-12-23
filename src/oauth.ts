@@ -2,7 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 type Provider = 'spotify' | 'strava';
 type App = { clientId: string; clientSecret: string };
-export type Credentials = Partial<App> & { refreshToken?: string };
+export type Credentials = Partial<App> & {
+  refreshToken?: string;
+  onRotate?: (token: string) => Promise<void>;
+};
 
 export function saveRefreshToken(provider: Provider, token: string, file = '.env') {
   if (!token || /[\r\n]/.test(token)) throw new Error('Invalid refresh token');
@@ -33,7 +36,10 @@ export async function requestTokens(provider: Provider, app: App, grant: Record<
   return tokens as { access_token: string; refresh_token?: string };
 }
 
-export async function refreshAccessToken(provider: Provider, { clientId, clientSecret, refreshToken }: Credentials) {
+export async function refreshAccessToken(
+  provider: Provider,
+  { clientId, clientSecret, refreshToken, onRotate }: Credentials
+) {
   if (!clientId || !clientSecret || !refreshToken) return;
 
   const tokens = await requestTokens(
@@ -45,7 +51,9 @@ export async function refreshAccessToken(provider: Provider, { clientId, clientS
     }
   );
   if (tokens.refresh_token && tokens.refresh_token !== refreshToken) {
-    if (process.env.NETLIFY) {
+    if (onRotate) {
+      await onRotate(tokens.refresh_token);
+    } else if (process.env.NETLIFY) {
       console.warn(`Reconnect ${provider} and update ${provider.toUpperCase()}_REFRESH_TOKEN before the next build.`);
     } else {
       saveRefreshToken(provider, tokens.refresh_token);

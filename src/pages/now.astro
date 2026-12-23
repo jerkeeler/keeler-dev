@@ -11,6 +11,15 @@ import { getRecentBooks, readShelf } from '../goodreads';
 import { getTopArtists } from '../spotify';
 import { getTraining } from '../strava';
 
+const games = [
+  {
+    title: 'The Legend of Zelda: Ocarina of Time',
+    url: 'https://www.nintendo.com/us/store/products/the-legend-of-zelda-ocarina-of-time-switch-2/',
+    image:
+      'https://assets.nintendo.com/image/upload/w_400/q_auto/f_auto/Marketing2/DNDPqUcrg1784158469aaH8EIiMcjzbYSlnG0ncVJW3rSzR35s0l1pKOdPLJAm2y/section_overview/game-keyart-small',
+  },
+];
+
 const [books, artists, training] = await Promise.all([
   getRecentBooks(),
   getTopArtists({
@@ -18,11 +27,13 @@ const [books, artists, training] = await Promise.all([
     clientSecret: import.meta.env.SPOTIFY_CLIENT_SECRET,
     refreshToken: import.meta.env.SPOTIFY_REFRESH_TOKEN,
   }),
-  getTraining({
-    clientId: import.meta.env.STRAVA_CLIENT_ID,
-    clientSecret: import.meta.env.STRAVA_CLIENT_SECRET,
-    refreshToken: import.meta.env.STRAVA_REFRESH_TOKEN,
-  }),
+  process.env.NETLIFY
+    ? JSON.parse(process.env.NOW_TRAINING ?? 'null')
+    : getTraining({
+        clientId: import.meta.env.STRAVA_CLIENT_ID,
+        clientSecret: import.meta.env.STRAVA_CLIENT_SECRET,
+        refreshToken: import.meta.env.STRAVA_REFRESH_TOKEN,
+      }),
 ]);
 ---
 
@@ -34,6 +45,10 @@ const [books, artists, training] = await Promise.all([
     Running semiregularly. I am signed up for a 25K run in January. Spending time with our dogs, BB and Arya! Setting up
     our new house and learning the area. Becoming more of an <Link to="/photos">amateur photographer</Link>.
   </P>
+
+  <H3>Work...</H3>
+  <P>
+    Working as a Senior Staff Software Engineer at <Link to="https://affirm.com">Affirm</Link>. I just got promoted!</P>
 
   {training && (
     <>
@@ -48,8 +63,18 @@ const [books, artists, training] = await Promise.all([
           <dd class="font-bold tabular-nums sm:text-xl">{value}</dd>
         </div>)}
       </dl>
-      <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">
-        {training.year} to date · <Link to="https://www.strava.com/athlete/training">View on Strava</Link>
+      <p class="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+        {training.year} to date
+        <a href="https://www.strava.com/" class="shrink-0 hover:opacity-75">
+          <img src="/powered-by-strava.svg" alt="Powered by Strava" width="155" height="16" class="dark:hidden" />
+          <img
+            src="/powered-by-strava-white.svg"
+            alt="Powered by Strava"
+            width="155"
+            height="16"
+            class="hidden dark:block"
+          />
+        </a>
       </p>
     </>
   )}
@@ -84,18 +109,7 @@ const [books, artists, training] = await Promise.all([
   )}
 
   <H3>Games...</H3>
-  <!-- <P>Not really gaming 🫠</P> -->
-  <List>
-    <ListItem>
-      <Link to="https://www.nintendo.com/us/store/products/the-legend-of-zelda-ocarina-of-time-switch-2/"
-        >The Legend of Zelda: Ocarina of Time</Link
-      >
-    </ListItem>
-  </List>
-
-  <H3>Work...</H3>
-  <P>
-    Working as a Senior Staff Software Engineer at <Link to="https://affirm.com">Affirm</Link>. I just got promoted!</P>
+  <NowGrid shape="portrait" items={games} />
 
   <p class="text-sm pt-8 pb-4">What is a <Link to="https://nownownow.com/about">now page</Link>?</p>
 </Layout>

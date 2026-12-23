@@ -11,9 +11,6 @@ const runs = new Set(['Run', 'TrailRun', 'VirtualRun']);
 const metersPerMile = 1609.344;
 
 export async function getTraining(credentials: Credentials, now = new Date()) {
-  // The Strava connection is for the athlete's local preview only.
-  if (process.env.NETLIFY) return;
-
   try {
     const token = await refreshAccessToken('strava', credentials);
     if (!token) return;

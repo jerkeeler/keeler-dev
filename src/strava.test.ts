@@ -1,20 +1,11 @@
 import assert from 'node:assert/strict';
-import { afterEach, beforeEach, test } from 'node:test';
+import { test } from 'node:test';
 
 import { getTraining } from './strava.ts';
 
 const credentials = { clientId: 'client', clientSecret: 'secret', refreshToken: 'refresh' };
 const run = { sport_type: 'Run', start_date_local: '2026-01-01T00:00:00Z', distance: 1609.344, moving_time: 600 };
 const now = new Date('2027-01-01T02:00:00Z'); // Still December in New York.
-
-const netlify = process.env.NETLIFY;
-beforeEach(() => {
-  delete process.env.NETLIFY;
-});
-afterEach(() => {
-  if (netlify === undefined) delete process.env.NETLIFY;
-  else process.env.NETLIFY = netlify;
-});
 
 test('counts local-year runs and walks across short pages and includes every sport in moving time', async (t) => {
   const responses = [
@@ -78,10 +69,8 @@ test('omits the section rather than showing incomplete totals on a failed page',
   assert.equal(request.mock.callCount(), 3);
 });
 
-test('skips Strava when unconfigured or on Netlify', async (t) => {
+test('skips Strava when unconfigured', async (t) => {
   const request = t.mock.method(globalThis, 'fetch', async () => Response.json([]));
   assert.equal(await getTraining({}), undefined);
-  process.env.NETLIFY = 'true';
-  assert.equal(await getTraining(credentials), undefined);
   assert.equal(request.mock.callCount(), 0);
 });
