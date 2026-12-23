@@ -44,9 +44,9 @@ Set `BUILD_HOOK` to the URL of the Netlify build hook targeting `main`. Select t
 
 The build plugin passes the year, totals and cumulative weekly figures to Astro. Production builds publish the totals and sparklines. [Strava's API policy](https://www.strava.com/legal/api_policy) restricts display to the authenticated athlete. Review this restriction before enabling public updates.
 
-Training uses the current Eastern calendar year and each activity's local start date. Running includes trail and virtual runs. Walking excludes hikes. Workout time sums elapsed time for `Workout` and `WeightTraining` sessions, including breaks. The sparklines start at zero on January 1 and include the current partial week. Private activities contribute to the totals and trends. The site omits individual workouts and routes. A failed Strava refresh leaves the previous totals in place. Builds omit totals from prior years.
+Training uses the current Eastern calendar year and each activity's local start date. Running includes trail and virtual runs. Walking excludes hikes. Bicycling includes regular, gravel, mountain, virtual and e-bike rides. Workout time sums elapsed time for `Workout` and `WeightTraining` sessions, including breaks. The sparklines start at zero on January 1 and include the current partial week. Private activities contribute to the totals and trends. The site omits individual workouts and routes. A failed Strava refresh leaves the previous totals in place. Builds omit totals from prior years.
 
-Hover, tap or drag on any sparkline to see all three totals through the nearest weekly point. Use the arrow keys to step through weeks and Home or End to jump to the first or latest point. Move the pointer away, tap outside the charts or press Escape to restore the year-to-date view.
+Hover, tap or drag on any sparkline to see all four totals through the nearest weekly point. Use the arrow keys to step through weeks and Home or End to jump to the first or latest point. Move the pointer away, tap outside the charts or press Escape to restore the year-to-date view.
 
 ## Like notifications
 

@@ -30,6 +30,8 @@ export function trainingSnapshot(year: number, week: Week) {
     date: monthDay.format(Date.UTC(year, 0, week.day)),
     runningMiles: `${week.runningMiles.toFixed(1)} mi`,
     walkingMiles: `${week.walkingMiles.toFixed(1)} mi`,
+    // Existing Netlify snapshots lack cycling data until the next scheduled refresh.
+    bicyclingMiles: Number.isFinite(week.bicyclingMiles) ? `${week.bicyclingMiles.toFixed(1)} mi` : '',
     workoutMinutes: `${Math.floor(week.workoutMinutes / 60)}h ${week.workoutMinutes % 60}m`,
   };
 }

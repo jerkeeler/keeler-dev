@@ -3,9 +3,9 @@ import { test } from 'node:test';
 
 import { chartPoint, chartWidth, nearestWeek, trainingSnapshot } from './trainingChart.ts';
 
-const first = { day: 7, runningMiles: 1.2, walkingMiles: 3, workoutMinutes: 5 };
-const second = { day: 14, runningMiles: 2.4, walkingMiles: 3, workoutMinutes: 68 };
-const last = { day: 15, runningMiles: 2.4, walkingMiles: 6, workoutMinutes: 68 };
+const first = { day: 7, runningMiles: 1.2, walkingMiles: 3, bicyclingMiles: 0, workoutMinutes: 5 };
+const second = { day: 14, runningMiles: 2.4, walkingMiles: 3, bicyclingMiles: 12.5, workoutMinutes: 68 };
+const last = { day: 15, runningMiles: 2.4, walkingMiles: 6, bicyclingMiles: 25, workoutMinutes: 68 };
 const history = [first, second, last];
 
 test('nearest week accounts for chart padding and the shorter last week', () => {
@@ -24,6 +24,7 @@ test('the same pointer position selects every metric at its plotted point', () =
     const walk = chartPoint(week, last, 'walkingMiles');
     const workout = chartPoint(week, last, 'workoutMinutes');
     assert.equal(run.x, walk.x);
+    assert.equal(run.x, chartPoint(week, last, 'bicyclingMiles').x);
     assert.equal(run.x, workout.x);
     assert.equal(nearestWeek(history, Number(run.x) / chartWidth), index);
   });
@@ -41,6 +42,7 @@ test('formats cumulative values and calendar dates independently of local time z
     date: 'Jan 14',
     runningMiles: '2.4 mi',
     walkingMiles: '3.0 mi',
+    bicyclingMiles: '12.5 mi',
     workoutMinutes: '1h 8m',
   });
   assert.equal(trainingSnapshot(2024, { ...last, day: 60 }).date, 'Feb 29');

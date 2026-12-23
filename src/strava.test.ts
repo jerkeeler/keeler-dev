@@ -27,11 +27,18 @@ test('counts local-year runs and walks across short pages and only times workout
   assert.ok(result);
   const { history, ...totals } = result;
   assert.equal(history.length, 53);
-  assert.deepEqual(history.at(-1), { day: 365, runningMiles: 3, walkingMiles: 0.5, workoutMinutes: 70 });
+  assert.deepEqual(history.at(-1), {
+    day: 365,
+    runningMiles: 3,
+    walkingMiles: 0.5,
+    bicyclingMiles: 0,
+    workoutMinutes: 70,
+  });
   assert.deepEqual(totals, {
     year: '2026',
     runningMiles: '3.0',
     walkingMiles: '0.5',
+    bicyclingMiles: '0.0',
     workoutTime: '1h 10m',
   });
   const [endpoint, options] = request.mock.calls[0].arguments;
@@ -62,8 +69,9 @@ test('shows zero totals for a new year with no activities', async (t) => {
     year: '2027',
     runningMiles: '0.0',
     walkingMiles: '0.0',
+    bicyclingMiles: '0.0',
     workoutTime: '0h 0m',
-    history: [{ day: 1, runningMiles: 0, walkingMiles: 0, workoutMinutes: 0 }],
+    history: [{ day: 1, runningMiles: 0, walkingMiles: 0, bicyclingMiles: 0, workoutMinutes: 0 }],
   });
 });
 
@@ -83,8 +91,9 @@ test('includes private and followers-only walks without returning individual act
     year: '2026',
     runningMiles: '0.0',
     walkingMiles: '3.0',
+    bicyclingMiles: '0.0',
     workoutTime: '0h 0m',
-    history: [{ day: 2, runningMiles: 0, walkingMiles: 3, workoutMinutes: 0 }],
+    history: [{ day: 2, runningMiles: 0, walkingMiles: 3, bicyclingMiles: 0, workoutMinutes: 0 }],
   });
 });
 
@@ -103,10 +112,29 @@ test('weekly series carry empty weeks forward and include the partial week in ca
   t.mock.method(globalThis, 'fetch', async () => responses.shift());
   const training = await getTraining(credentials, new Date('2026-01-24T01:00:00Z'));
   assert.deepEqual(training?.history, [
-    { day: 7, runningMiles: 2, walkingMiles: 0, workoutMinutes: 0 },
-    { day: 14, runningMiles: 2, walkingMiles: 0, workoutMinutes: 10 },
-    { day: 21, runningMiles: 2, walkingMiles: 0, workoutMinutes: 10 },
-    { day: 23, runningMiles: 2, walkingMiles: 1, workoutMinutes: 20 },
+    { day: 7, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 0, workoutMinutes: 0 },
+    { day: 14, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 1, workoutMinutes: 10 },
+    { day: 21, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 1, workoutMinutes: 10 },
+    { day: 23, runningMiles: 2, walkingMiles: 1, bicyclingMiles: 1, workoutMinutes: 20 },
+  ]);
+});
+
+test('sums ride variants before rounding and keeps cycling separate from other metrics', async (t) => {
+  const rides = ['Ride', 'GravelRide', 'MountainBikeRide', 'VirtualRide', 'EBikeRide', 'EMountainBikeRide'];
+  const responses = [
+    Response.json({ access_token: 'access' }),
+    Response.json(rides.map((sport_type) => ({ ...run, sport_type, distance: 800, private: true }))),
+    Response.json([
+      { ...run, sport_type: 'Ride', start_date_local: '2025-12-31T23:59:59Z' },
+      { ...run, sport_type: 'Sail' },
+    ]),
+    Response.json([]),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift());
+  const training = await getTraining(credentials, new Date('2026-01-02T12:00:00Z'));
+  assert.equal(training?.bicyclingMiles, '3.0');
+  assert.deepEqual(training?.history, [
+    { day: 2, runningMiles: 0, walkingMiles: 0, bicyclingMiles: 3, workoutMinutes: 0 },
   ]);
 });
 

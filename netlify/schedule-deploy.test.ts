@@ -7,7 +7,7 @@ import { onPreBuild } from './plugins/training/index.js';
 
 const hook = 'https://example.org/build';
 const year = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date());
-const totals = { year, runningMiles: '1.0', walkingMiles: '0.0', workoutTime: '0h 10m' };
+const totals = { year, runningMiles: '1.0', walkingMiles: '0.0', bicyclingMiles: '2.0', workoutTime: '0h 10m' };
 
 function setup(t: TestContext) {
   const env = new Map([
@@ -30,6 +30,7 @@ function setup(t: TestContext) {
     if (new URL(input).searchParams.get('page') === '1') {
       return Response.json([
         { sport_type: 'Workout', start_date_local: `${year}-01-01`, elapsed_time: 600, distance: 0 },
+        { sport_type: 'GravelRide', start_date_local: `${year}-01-01`, elapsed_time: 600, distance: 3218.688 },
         { sport_type: 'Run', start_date_local: `${year}-01-01`, elapsed_time: 600, distance: 1609.344 },
       ]);
     }
@@ -55,6 +56,7 @@ test('weekly job saves only totals before rebuilding and uses the rotated token 
     day: Math.min(7, history.at(-1)!.day),
     runningMiles: 1,
     walkingMiles: 0,
+    bicyclingMiles: 2,
     workoutMinutes: 10,
   });
   assert.equal(request.mock.calls[3].arguments[0], hook);
@@ -119,6 +121,21 @@ test('keeps tokens and build hook URLs out of logs and responses on network erro
   );
 });
 
+test('keeps the existing three metrics until the first refresh with cycling data', async (t) => {
+  const { blobs } = setup(t);
+  const previous = {
+    year,
+    runningMiles: '1.0',
+    walkingMiles: '0.0',
+    workoutTime: '0h 10m',
+    history: [{ day: 7, runningMiles: 1, walkingMiles: 0, workoutMinutes: 10 }],
+  };
+  blobs.set('totals', previous);
+  const environment: Record<string, string> = {};
+  await onPreBuild({ netlifyConfig: { build: { environment } } });
+  assert.deepEqual(JSON.parse(environment.NOW_TRAINING), previous);
+});
+
 test('only production builds receive current-year training fields', async (t) => {
   const { blobs } = setup(t);
   const environment: Record<string, string> = {};
@@ -128,7 +145,7 @@ test('only production builds receive current-year training fields', async (t) =>
   blobs.set('totals', { ...totals, year: '2000' });
   await onPreBuild(args);
   assert.deepEqual(environment, {});
-  const week = { day: 7, runningMiles: 1, walkingMiles: 0, workoutMinutes: 10 };
+  const week = { day: 7, runningMiles: 1, walkingMiles: 0, bicyclingMiles: 2, workoutMinutes: 10 };
   blobs.set('totals', { ...totals, extra: 'ignored', history: [{ ...week, extra: 'ignored' }] });
   process.env.CONTEXT = 'deploy-preview';
   await onPreBuild(args);
