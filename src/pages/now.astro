@@ -3,12 +3,21 @@ import H1 from '../components/typography/H1.astro';
 import H3 from '../components/typography/H3.astro';
 import P from '../components/typography/P.astro';
 import Link from '../components/Link.astro';
+import NowGrid from '../components/NowGrid.astro';
 import List from '../components/typography/List.astro';
 import ListItem from '../components/typography/ListItem.astro';
 import Layout from '../layouts/Layout.astro';
 import { getRecentBooks, readShelf } from '../goodreads';
+import { getTopArtists } from '../spotify';
 
-const books = await getRecentBooks();
+const [books, artists] = await Promise.all([
+  getRecentBooks(),
+  getTopArtists({
+    clientId: import.meta.env.SPOTIFY_CLIENT_ID,
+    clientSecret: import.meta.env.SPOTIFY_CLIENT_SECRET,
+    refreshToken: import.meta.env.SPOTIFY_REFRESH_TOKEN,
+  }),
+]);
 ---
 
 <Layout title="Now" description="Keeler's now page. Recent reads, games, music, and life updates.">
@@ -21,31 +30,28 @@ const books = await getRecentBooks();
   </P>
 
   <H3>Music...</H3>
-  <List>
-    <ListItem>
-      <Link to="https://open.spotify.com/artist/3WrFJ7ztbogyGnTHbHJFl2?si=Mk9o60JaTwWPOX0UCXpI7A">The Beatles</Link>
-    </ListItem>
-    <ListItem>
-      <Link to="https://open.spotify.com/artist/7gW0r5CkdEUMm42w9XpyZO?si=r1heyObITjGgmujZDN5rxQ">Laufey</Link>
-    </ListItem>
-  </List>
+  {artists.length ? (
+    <>
+      <NowGrid shape="square" items={artists.map(({ name, image, url }) => ({ title: name, image, url }))} />
+      <p class="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+        {artists.length === 1 ? 'Top artist' : 'Top artists'} over the last four weeks on
+        <img src="/spotify.svg" alt="Spotify" width="80" height="22" class="dark:invert" />
+      </p>
+    </>
+  ) : (
+    <List>
+      <ListItem>
+        <Link to="https://open.spotify.com/artist/3WrFJ7ztbogyGnTHbHJFl2?si=Mk9o60JaTwWPOX0UCXpI7A">The Beatles</Link>
+      </ListItem>
+      <ListItem>
+        <Link to="https://open.spotify.com/artist/7gW0r5CkdEUMm42w9XpyZO?si=r1heyObITjGgmujZDN5rxQ">Laufey</Link>
+      </ListItem>
+    </List>
+  )}
 
   <H3>Recently read...</H3>
   {books.length ? (
-    <ul class="grid max-w-lg grid-cols-3 gap-4 sm:gap-8">
-      {books.map(({ title, cover, url }) => <li>
-        <a href={url} class="group block text-sm text-balance wrap-anywhere sm:text-base">
-          <img
-            src={cover}
-            alt=""
-            width="300"
-            height="450"
-            class="mb-2 aspect-2/3 w-full object-contain object-[left_bottom]"
-          />
-          <span class="underline decoration-primary decoration-2 group-hover:decoration-dashed">{title}</span>
-        </a>
-      </li>)}
-    </ul>
+    <NowGrid shape="portrait" items={books.map(({ title, cover, url }) => ({ title, image: cover, url }))} />
   ) : (
     <Link to={readShelf}>My read shelf on Goodreads</Link>
   )}

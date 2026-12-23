@@ -18,6 +18,20 @@ All commands are run from the root of the project, from a terminal:
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 | `npm test`                | Run the unit tests                               |
 
+## Now page
+
+Every build reads the three newest additions to the Goodreads Read shelf and requests up to three top artists from Spotify for the last four weeks. The weekly Netlify build hook runs on Sundays at 00:00 UTC. If either service fails, the page links to the shelf or displays the manual Music links.
+
+### Connect Spotify
+
+1. Create a personal Web API app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) with a Premium account. Set the redirect URI to `http://127.0.0.1:8888/callback`.
+2. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in the gitignored root `.env`.
+3. Run `npm run spotify:auth` and open the URL it prints. Approve `user-top-read` within five minutes. The loopback callback saves `SPOTIFY_REFRESH_TOKEN` in `.env`.
+4. Run `npm run build` and `npm run preview` to check `/now/`. The artist names, links, and images in the generated page will be public after deployment.
+5. Copy only those three Spotify variables to [Netlify](https://app.netlify.com/projects/keeler-dev/configuration/env). Use the Production context and Builds scope. Mark the client secret and refresh token as secret. Never prefix these variables with `PUBLIC_`.
+
+[Spotify refresh tokens](https://developer.spotify.com/personal/documentation/web-api/concepts/refresh-tokens) expire after 180 days. Repeat step 3 and update the Netlify refresh token before rebuilding. Local builds save a replacement token if Spotify rotates it early. Hosted builds can only log a warning when this happens, so reconnect and update the Netlify token if you see that warning.
+
 ## Like notifications
 
 The production `like` function sends one email per IP address per post, on the first like. It uses the existing IP record to deduplicate clicks. The email includes the post link and total likes. Resend never receives the visitor's IP address or its hash.
