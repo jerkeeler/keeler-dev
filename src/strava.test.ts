@@ -7,7 +7,7 @@ const credentials = { clientId: 'client', clientSecret: 'secret', refreshToken: 
 const run = { sport_type: 'Run', start_date_local: '2026-01-01T00:00:00Z', distance: 1609.344, elapsed_time: 600 };
 const now = new Date('2027-01-01T02:00:00Z'); // Still December in New York.
 
-test('counts local-year runs and walks across short pages and only times workout and weight training sessions', async (t) => {
+test('keeps workout and strength time separate from total elapsed time across pages', async (t) => {
   const responses = [
     Response.json({ access_token: 'access' }),
     Response.json([
@@ -33,6 +33,7 @@ test('counts local-year runs and walks across short pages and only times workout
     walkingMiles: 0.5,
     bicyclingMiles: 0,
     workoutMinutes: 70,
+    totalWorkoutMinutes: 120,
   });
   assert.deepEqual(totals, {
     year: '2026',
@@ -40,6 +41,7 @@ test('counts local-year runs and walks across short pages and only times workout
     walkingMiles: '0.5',
     bicyclingMiles: '0.0',
     workoutTime: '1h 10m',
+    totalWorkoutTime: '2h 0m',
   });
   const [endpoint, options] = request.mock.calls[0].arguments;
   assert.equal(endpoint, 'https://www.strava.com/oauth/token');
@@ -62,6 +64,22 @@ test('counts local-year runs and walks across short pages and only times workout
   assert.deepEqual(request.mock.calls[1].arguments[1]?.headers, { Authorization: 'Bearer access' });
 });
 
+test('sums seconds before rounding both cumulative times, including sports without a distance chart', async (t) => {
+  const responses = [
+    Response.json({ access_token: 'access' }),
+    Response.json([
+      { ...run, sport_type: 'Workout', elapsed_time: 25 },
+      { ...run, sport_type: 'WeightTraining', elapsed_time: 25 },
+      { ...run, sport_type: 'Sail', elapsed_time: 40 },
+    ]),
+    Response.json([]),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift());
+  const training = await getTraining(credentials, now);
+  assert.equal(training?.workoutTime, '0h 1m');
+  assert.equal(training?.totalWorkoutTime, '0h 2m');
+});
+
 test('shows zero totals for a new year with no activities', async (t) => {
   const request = t.mock.method(globalThis, 'fetch', async () => Response.json([]));
   request.mock.mockImplementationOnce(async () => Response.json({ access_token: 'access' }));
@@ -71,7 +89,10 @@ test('shows zero totals for a new year with no activities', async (t) => {
     walkingMiles: '0.0',
     bicyclingMiles: '0.0',
     workoutTime: '0h 0m',
-    history: [{ day: 1, runningMiles: 0, walkingMiles: 0, bicyclingMiles: 0, workoutMinutes: 0 }],
+    totalWorkoutTime: '0h 0m',
+    history: [
+      { day: 1, runningMiles: 0, walkingMiles: 0, bicyclingMiles: 0, workoutMinutes: 0, totalWorkoutMinutes: 0 },
+    ],
   });
 });
 
@@ -93,7 +114,10 @@ test('includes private and followers-only walks without returning individual act
     walkingMiles: '3.0',
     bicyclingMiles: '0.0',
     workoutTime: '0h 0m',
-    history: [{ day: 2, runningMiles: 0, walkingMiles: 3, bicyclingMiles: 0, workoutMinutes: 0 }],
+    totalWorkoutTime: '0h 30m',
+    history: [
+      { day: 2, runningMiles: 0, walkingMiles: 3, bicyclingMiles: 0, workoutMinutes: 0, totalWorkoutMinutes: 30 },
+    ],
   });
 });
 
@@ -112,10 +136,10 @@ test('weekly series carry empty weeks forward and include the partial week in ca
   t.mock.method(globalThis, 'fetch', async () => responses.shift());
   const training = await getTraining(credentials, new Date('2026-01-24T01:00:00Z'));
   assert.deepEqual(training?.history, [
-    { day: 7, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 0, workoutMinutes: 0 },
-    { day: 14, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 1, workoutMinutes: 10 },
-    { day: 21, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 1, workoutMinutes: 10 },
-    { day: 23, runningMiles: 2, walkingMiles: 1, bicyclingMiles: 1, workoutMinutes: 20 },
+    { day: 7, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 0, workoutMinutes: 0, totalWorkoutMinutes: 20 },
+    { day: 14, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 1, workoutMinutes: 10, totalWorkoutMinutes: 40 },
+    { day: 21, runningMiles: 2, walkingMiles: 0, bicyclingMiles: 1, workoutMinutes: 10, totalWorkoutMinutes: 40 },
+    { day: 23, runningMiles: 2, walkingMiles: 1, bicyclingMiles: 1, workoutMinutes: 20, totalWorkoutMinutes: 60 },
   ]);
 });
 
@@ -146,7 +170,7 @@ test('sums all cycling types before rounding and keeps other sports separate', a
   const training = await getTraining(credentials, new Date('2026-01-02T12:00:00Z'));
   assert.equal(training?.bicyclingMiles, '3.7');
   assert.deepEqual(training?.history, [
-    { day: 2, runningMiles: 0, walkingMiles: 0, bicyclingMiles: 3.7, workoutMinutes: 0 },
+    { day: 2, runningMiles: 0, walkingMiles: 0, bicyclingMiles: 3.7, workoutMinutes: 0, totalWorkoutMinutes: 110 },
   ]);
 });
 
@@ -168,7 +192,7 @@ test('includes trainer rides and treadmill runs alongside outdoor and virtual di
   t.mock.method(globalThis, 'fetch', async () => responses.shift());
   const training = await getTraining(credentials, new Date('2026-01-02T12:00:00Z'));
   assert.deepEqual(training?.history, [
-    { day: 2, runningMiles: 4, walkingMiles: 0, bicyclingMiles: 3, workoutMinutes: 0 },
+    { day: 2, runningMiles: 4, walkingMiles: 0, bicyclingMiles: 3, workoutMinutes: 0, totalWorkoutMinutes: 80 },
   ]);
 });
 

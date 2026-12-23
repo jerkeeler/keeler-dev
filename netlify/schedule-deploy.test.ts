@@ -7,7 +7,14 @@ import { onPreBuild } from './plugins/training/index.js';
 
 const hook = 'https://example.org/build';
 const year = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date());
-const totals = { year, runningMiles: '1.0', walkingMiles: '0.0', bicyclingMiles: '2.0', workoutTime: '0h 10m' };
+const totals = {
+  year,
+  runningMiles: '1.0',
+  walkingMiles: '0.0',
+  bicyclingMiles: '2.0',
+  workoutTime: '0h 10m',
+  totalWorkoutTime: '0h 30m',
+};
 
 function setup(t: TestContext) {
   const env = new Map([
@@ -58,6 +65,7 @@ test('weekly job saves only totals before rebuilding and uses the rotated token 
     walkingMiles: 0,
     bicyclingMiles: 2,
     workoutMinutes: 10,
+    totalWorkoutMinutes: 30,
   });
   assert.equal(request.mock.calls[3].arguments[0], hook);
   assert.equal(request.mock.calls[3].arguments[1]?.method, 'POST');
@@ -145,7 +153,14 @@ test('only production builds receive current-year training fields', async (t) =>
   blobs.set('totals', { ...totals, year: '2000' });
   await onPreBuild(args);
   assert.deepEqual(environment, {});
-  const week = { day: 7, runningMiles: 1, walkingMiles: 0, bicyclingMiles: 2, workoutMinutes: 10 };
+  const week = {
+    day: 7,
+    runningMiles: 1,
+    walkingMiles: 0,
+    bicyclingMiles: 2,
+    workoutMinutes: 10,
+    totalWorkoutMinutes: 30,
+  };
   blobs.set('totals', { ...totals, extra: 'ignored', history: [{ ...week, extra: 'ignored' }] });
   process.env.CONTEXT = 'deploy-preview';
   await onPreBuild(args);

@@ -1,3 +1,7 @@
+export function formatWorkoutTime(minutes: number): string {
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
 export function formatPostDate(date: Date): string {
   return date.toLocaleDateString('en-US', {
     month: 'long',

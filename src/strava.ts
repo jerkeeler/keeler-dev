@@ -1,4 +1,5 @@
 import { refreshAccessToken, type Credentials } from './oauth.ts';
+import { formatWorkoutTime } from './utils.ts';
 
 type Activity = {
   sport_type: string;
@@ -29,7 +30,7 @@ const easternDate = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-type Week = { running: number; walking: number; bicycling: number; seconds: number };
+type Week = { running: number; walking: number; bicycling: number; workoutSeconds: number; totalSeconds: number };
 
 function addActivities(weeks: Week[], activities: Activity[], yearStart: number) {
   const year = new Date(yearStart).getUTCFullYear();
@@ -42,7 +43,8 @@ function addActivities(weeks: Week[], activities: Activity[], yearStart: number)
     if (runs.has(activity.sport_type)) week.running += activity.distance;
     if (activity.sport_type === 'Walk') week.walking += activity.distance;
     if (rides.has(activity.sport_type)) week.bicycling += activity.distance;
-    if (workouts.has(activity.sport_type)) week.seconds += activity.elapsed_time;
+    if (workouts.has(activity.sport_type)) week.workoutSeconds += activity.elapsed_time;
+    week.totalSeconds += activity.elapsed_time;
   }
 }
 
@@ -50,29 +52,35 @@ function cumulativeTraining(year: string, days: number, weeks: Week[]) {
   let running = 0;
   let walking = 0;
   let bicycling = 0;
-  let seconds = 0;
+  let workoutSeconds = 0;
+  let totalSeconds = 0;
   const history = weeks.map((week, index) => {
     running += week.running;
     walking += week.walking;
     bicycling += week.bicycling;
-    seconds += week.seconds;
+    workoutSeconds += week.workoutSeconds;
+    totalSeconds += week.totalSeconds;
     return {
       day: Math.min((index + 1) * 7, days),
       runningMiles: Number((running / metersPerMile).toFixed(1)),
       walkingMiles: Number((walking / metersPerMile).toFixed(1)),
       bicyclingMiles: Number((bicycling / metersPerMile).toFixed(1)),
-      workoutMinutes: Math.round(seconds / 60),
+      workoutMinutes: Math.round(workoutSeconds / 60),
+      totalWorkoutMinutes: Math.round(totalSeconds / 60),
     };
   });
 
-  if (![running, walking, bicycling, seconds].every(Number.isFinite)) throw new Error('Invalid activity totals');
+  if (![running, walking, bicycling, workoutSeconds, totalSeconds].every(Number.isFinite)) {
+    throw new Error('Invalid activity totals');
+  }
   const last = history[history.length - 1];
   return {
     year,
     runningMiles: last.runningMiles.toFixed(1),
     walkingMiles: last.walkingMiles.toFixed(1),
     bicyclingMiles: last.bicyclingMiles.toFixed(1),
-    workoutTime: `${Math.floor(last.workoutMinutes / 60)}h ${last.workoutMinutes % 60}m`,
+    workoutTime: formatWorkoutTime(last.workoutMinutes),
+    totalWorkoutTime: formatWorkoutTime(last.totalWorkoutMinutes),
     history,
   };
 }
@@ -90,7 +98,8 @@ export async function getTraining(credentials: Credentials, now = new Date()) {
       running: 0,
       walking: 0,
       bicycling: 0,
-      seconds: 0,
+      workoutSeconds: 0,
+      totalSeconds: 0,
     }));
     const url = new URL('https://www.strava.com/api/v3/athlete/activities');
     // Include the UTC boundary day, then use the local date of each activity.

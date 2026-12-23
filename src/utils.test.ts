@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { formatDuration, formatPostDate } from './utils.ts';
+import { formatDuration, formatPostDate, formatWorkoutTime } from './utils.ts';
+
+test('workout time keeps cumulative hours across day boundaries', () => {
+  assert.equal(formatWorkoutTime(0), '0h 0m');
+  assert.equal(formatWorkoutTime(59), '0h 59m');
+  assert.equal(formatWorkoutTime(60), '1h 0m');
+  assert.equal(formatWorkoutTime(14405), '240h 5m');
+});
 
 const duration = (start: string, end: string): string => formatDuration(new Date(start), new Date(end));
 

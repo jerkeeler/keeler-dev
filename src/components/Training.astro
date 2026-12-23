@@ -9,30 +9,34 @@ interface Props {
 
 const { year, history } = Astro.props.training;
 const current = trainingSnapshot(Number(year), history[history.length - 1]);
-const metrics = [
-  ['Running', 'runningMiles'],
-  ['Walking', 'walkingMiles'],
-  ['Cycling', 'bicyclingMiles'],
-  ['Workout time', 'workoutMinutes'],
-] as const;
+const metrics = (
+  [
+    ['Running', 'runningMiles'],
+    ['Walking', 'walkingMiles'],
+    ['Cycling', 'bicyclingMiles'],
+    ['Other workouts', 'workoutMinutes'],
+    ['Total workouts', 'totalWorkoutMinutes'],
+  ] as const
+).filter(([, metric]) => current[metric]);
 ---
 
 <div data-training data-year={year} data-history={JSON.stringify(history)}>
   <dl
     class:list={[
-      'grid gap-4 sm:gap-8',
-      current.bicyclingMiles ? 'max-w-2xl grid-cols-2 sm:grid-cols-4' : 'max-w-lg grid-cols-3',
+      'grid grid-cols-4 gap-4 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr lg:gap-8',
+      metrics.length === 4 && 'max-w-2xl',
+      metrics.length === 3 && 'max-w-lg',
     ]}
   >
-    {metrics
-      .filter(([, metric]) => current[metric])
-      .map(([label, metric]) => <div>
-        <dt class="text-sm text-gray-600 dark:text-gray-300">{label}</dt>
-        <dd class="font-bold tabular-nums sm:text-xl">
-          <span>{current[metric]}</span>
-          <TrainingSparkline history={history} metric={metric} label={label} />
-        </dd>
-      </div>)}
+    {metrics.map(([label, metric], index) => <div
+      class:list={['col-span-2 sm:col-auto', index === metrics.length - 1 && index % 2 === 0 && 'col-start-2']}
+    >
+      <dt class="text-sm sm:text-xs lg:text-sm text-gray-600 dark:text-gray-300">{label}</dt>
+      <dd class="font-bold tabular-nums sm:text-xl">
+        <span>{current[metric]}</span>
+        <TrainingSparkline history={history} metric={metric} label={label} />
+      </dd>
+    </div>)}
   </dl>
   <p class="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
     <span>{year} to <span data-date>date</span> · Powered by</span>
