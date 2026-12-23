@@ -48,8 +48,6 @@ Training uses the current Eastern calendar year and each activity's local start 
 
 Hover, tap or drag on any sparkline to see all three totals through the nearest weekly point. Use the arrow keys to step through weeks and Home or End to jump to the first or latest point. Move the pointer away, tap outside the charts or press Escape to restore the year-to-date view.
 
-![Synchronized training charts showing September 2 with sample data](docs/now-training.png)
-
 ## Like notifications
 
 The production `like` function sends one email per IP address per post, on the first like. It uses the existing IP record to deduplicate clicks. The email includes the post link and total likes. Resend never receives the visitor's IP address or its hash.
