@@ -14,6 +14,7 @@ if (!clientId || !clientSecret) {
 }
 
 const redirect = 'http://127.0.0.1:8888/callback';
+const scope = provider === 'strava' ? 'activity:read_all' : 'user-top-read';
 const state = randomBytes(32).toString('hex');
 const authorize = new URL(
   provider === 'strava' ? 'https://www.strava.com/oauth/authorize' : 'https://accounts.spotify.com/authorize'
@@ -22,7 +23,7 @@ authorize.search = new URLSearchParams({
   client_id: clientId,
   response_type: 'code',
   redirect_uri: redirect,
-  scope: provider === 'strava' ? 'activity:read' : 'user-top-read',
+  scope,
   state,
 }).toString();
 
@@ -40,7 +41,7 @@ const server = createServer(async (request, response) => {
   try {
     const code = searchParams.get('code');
     if (!code) throw new Error('Authorization cancelled');
-    if (provider === 'strava' && !searchParams.get('scope')?.split(',').includes('activity:read')) {
+    if (provider === 'strava' && !searchParams.get('scope')?.split(',').includes(scope)) {
       throw new Error('Missing activity permission');
     }
     const tokens = await requestTokens(

@@ -18,6 +18,12 @@ const games = [
     image:
       'https://assets.nintendo.com/image/upload/w_400/q_auto/f_auto/Marketing2/DNDPqUcrg1784158469aaH8EIiMcjzbYSlnG0ncVJW3rSzR35s0l1pKOdPLJAm2y/section_overview/game-keyart-small',
   },
+  {
+    title: 'Grand Theft Auto VI',
+    url: 'https://www.rockstargames.com/VI/',
+    image:
+      'https://www.rockstargames.com/VI/_next/static/media/Jason_Lucia_Rooftop_With_Logos_portrait.0ayp8w65o9rg..jpg?akim=1&imdensity=1&imwidth=420',
+  },
 ];
 
 const [books, artists, training] = await Promise.all([
@@ -64,16 +70,9 @@ const [books, artists, training] = await Promise.all([
         </div>)}
       </dl>
       <p class="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-        {training.year} to date
+        {training.year} to date · Powered by
         <a href="https://www.strava.com/" class="shrink-0 hover:opacity-75">
-          <img src="/powered-by-strava.svg" alt="Powered by Strava" width="155" height="16" class="dark:hidden" />
-          <img
-            src="/powered-by-strava-white.svg"
-            alt="Powered by Strava"
-            width="155"
-            height="16"
-            class="hidden dark:block"
-          />
+          <img src="/strava.svg" alt="Strava" width="80" height="16" />
         </a>
       </p>
     </>

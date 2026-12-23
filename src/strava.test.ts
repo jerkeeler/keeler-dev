@@ -60,6 +60,26 @@ test('shows zero totals for a new year with no activities', async (t) => {
   });
 });
 
+test('includes private and followers-only walks without returning individual activity data', async (t) => {
+  const walk = { ...run, sport_type: 'Walk' };
+  const responses = [
+    Response.json({ access_token: 'access' }),
+    Response.json([
+      { ...walk, visibility: 'only_me', private: true, name: 'Private walk', map: { summary_polyline: 'route' } },
+      { ...walk, visibility: 'followers_only' },
+      { ...walk, visibility: 'everyone' },
+    ]),
+    Response.json([]),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift());
+  assert.deepEqual(await getTraining(credentials, now), {
+    year: '2026',
+    runningMiles: '0.0',
+    walkingMiles: '3.0',
+    movingTime: '0h 30m',
+  });
+});
+
 test('omits the section rather than showing incomplete totals on a failed page', async (t) => {
   t.mock.method(console, 'warn', () => {});
   const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 429 }));

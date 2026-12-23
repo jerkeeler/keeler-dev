@@ -35,14 +35,14 @@ Every build reads the three newest additions to the Goodreads Read shelf and req
 ### Connect Strava
 
 1. Create a single-athlete app in [Strava API settings](https://www.strava.com/settings/api) with callback domain `localhost`.
-2. Set `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in the root `.env`. Run `npm run strava:auth`, open the URL it prints, and grant `activity:read`. The callback saves `STRAVA_REFRESH_TOKEN`.
+2. Set `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in the root `.env`. Run `npm run strava:auth`, open the URL it prints, and grant `activity:read_all` to include Only You workouts. The callback saves `STRAVA_REFRESH_TOKEN`. If you previously granted `activity:read`, reconnect and replace the Netlify token.
 3. Preview locally with `npm run build` and `npm run preview`. Local builds refresh the token in `.env` when Strava replaces it.
 4. For weekly updates, set all three Strava variables in [Netlify](https://app.netlify.com/projects/keeler-dev/configuration/env) for **Production** with the **Functions** scope. Mark the client secret and refresh token as secret. Use the latest refresh token and remove the local copy after transferring it so local builds cannot invalidate the hosted token.
 5. After deployment, run `schedule-deploy` once in Netlify Functions to populate Training immediately, or wait for Sunday. The scheduled function saves the current totals and any rotated token in separate Netlify Blobs before calling `BUILD_HOOK`. It encrypts the rotated token using the original refresh token. If you reauthorize, update `STRAVA_REFRESH_TOKEN` in Netlify and redeploy.
 
 The build plugin passes only the year, running miles, walking miles and moving time to Astro. Production builds publish these totals publicly. [Strava's API policy](https://www.strava.com/legal/api_policy) restricts display to the authenticated athlete. Review this restriction before enabling public updates.
 
-Training uses the current Eastern calendar year and each activity's local start date. Running includes trail and virtual runs. Walking excludes hikes. Moving time includes all sports. The read scope excludes Only You activities. A failed Strava refresh leaves the previous totals in place. Builds omit totals from prior years.
+Training uses the current Eastern calendar year and each activity's local start date. Running includes trail and virtual runs. Walking excludes hikes. Moving time includes all sports. Private activities contribute to the public totals. The site omits individual workouts and routes. A failed Strava refresh leaves the previous totals in place. Builds omit totals from prior years.
 
 ## Like notifications
 
