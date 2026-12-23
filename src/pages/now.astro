@@ -6,12 +6,12 @@ import Link from '../components/Link.astro';
 import List from '../components/typography/List.astro';
 import ListItem from '../components/typography/ListItem.astro';
 import Layout from '../layouts/Layout.astro';
+import { getRecentBooks, readShelf } from '../goodreads';
+
+const books = await getRecentBooks();
 ---
 
-<Layout
-  title="Now"
-  description="Keeler's now page. What he's currently reading, playing, and listening to. Life updates."
->
+<Layout title="Now" description="Keeler's now page. Recent reads, games, music, and life updates.">
   <H1>Now</H1>
 
   <H3>Life...</H3>
@@ -30,13 +30,25 @@ import Layout from '../layouts/Layout.astro';
     </ListItem>
   </List>
 
-  <H3>Reading...</H3>
-  <!-- <P>Not really reading 🫠</P> -->
-  <List>
-    <ListItem>
-      <Link to="https://mattdinniman.com/books/dungeon-crawler-carl/">Dungeon Crawler Carl</Link>
-    </ListItem>
-  </List>
+  <H3>Recently read...</H3>
+  {books.length ? (
+    <ul class="grid max-w-lg grid-cols-3 gap-4 sm:gap-8">
+      {books.map(({ title, cover, url }) => <li>
+        <a href={url} class="group block text-sm text-balance wrap-anywhere sm:text-base">
+          <img
+            src={cover}
+            alt=""
+            width="300"
+            height="450"
+            class="mb-2 aspect-2/3 w-full object-contain object-[left_bottom]"
+          />
+          <span class="underline decoration-primary decoration-2 group-hover:decoration-dashed">{title}</span>
+        </a>
+      </li>)}
+    </ul>
+  ) : (
+    <Link to={readShelf}>My read shelf on Goodreads</Link>
+  )}
 
   <H3>Games...</H3>
   <!-- <P>Not really gaming 🫠</P> -->

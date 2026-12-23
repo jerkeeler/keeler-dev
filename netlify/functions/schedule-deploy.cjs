@@ -13,4 +13,4 @@ const buildHandler = async () => {
   return { statusCode: 200 };
 };
 
-exports.handler = schedule('@monthly', buildHandler);
+exports.handler = schedule('@weekly', buildHandler);
