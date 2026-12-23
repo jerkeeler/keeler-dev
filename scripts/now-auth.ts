@@ -14,7 +14,7 @@ if (!clientId || !clientSecret) {
 }
 
 const redirect = 'http://127.0.0.1:8888/callback';
-const scope = provider === 'strava' ? 'activity:read_all' : 'user-top-read';
+const scope = provider === 'strava' ? 'activity:read_all' : 'user-read-recently-played';
 const state = randomBytes(32).toString('hex');
 const authorize = new URL(
   provider === 'strava' ? 'https://www.strava.com/oauth/authorize' : 'https://accounts.spotify.com/authorize'

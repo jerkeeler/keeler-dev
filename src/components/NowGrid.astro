@@ -1,6 +1,6 @@
 ---
 interface Props {
-  items: { title: string; image?: string; url: string; objectPosition?: string }[];
+  items: { title: string; subtitle?: string; image?: string; url: string; objectPosition?: string }[];
   media: 'music' | 'book' | 'game';
 }
 
@@ -8,12 +8,13 @@ const { items, media } = Astro.props;
 ---
 
 <ul class="grid max-w-2xl grid-cols-2 gap-6 sm:grid-cols-4">
-  {items.map(({ title, image, url, objectPosition }) => <li>
+  {items.map(({ title, subtitle, image, url, objectPosition }) => <li>
     <a href={url} class="group block text-sm text-balance wrap-anywhere sm:text-base">
       {image && <span class:list={['artwork', media]}>
         <img src={image} alt="" class="w-full" style={{ objectPosition }} />
       </span>}
       <span class="underline decoration-primary decoration-2 group-hover:decoration-dashed">{title}</span>
+      {subtitle && <span class="block text-sm text-gray-600 dark:text-gray-300">{subtitle}</span>}
     </a>
   </li>)}
 </ul>
