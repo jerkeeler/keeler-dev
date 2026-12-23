@@ -1,0 +1,1 @@
+developer_instructions = "For visual PRs, prefer gh pr create --attach or gh pr edit --attach with the existing GitHub CLI login. Follow AGENTS.md for screenshots."

@@ -29,7 +29,9 @@
 ## Commit & Pull Request Guidelines
 
 - Commit messages in history are short, imperative sentences (e.g., "Fix typo on now page"). Follow that style.
-- PRs should include a clear description, link related issues if any, and add screenshots/GIFs for visual changes.
+- Explain why the change matters and link related issues.
+- For visual changes, capture desktop and mobile screenshots outside the repo. Attach them to the PR description with `gh pr create --attach` or `gh pr edit --attach`. Repeat the flag for each screenshot or GIF.
+- For example, `gh pr edit --attach './desktop.png#Desktop layout' --attach './mobile.png#Mobile layout'` preserves the existing description. Verify both images render on GitHub.
 
 ## Configuration & Deployment Notes
 
