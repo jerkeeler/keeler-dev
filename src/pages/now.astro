@@ -4,12 +4,13 @@ import H3 from '../components/typography/H3.astro';
 import P from '../components/typography/P.astro';
 import Link from '../components/Link.astro';
 import NowGrid from '../components/NowGrid.astro';
+import TrainingSparkline from '../components/TrainingSparkline.astro';
 import List from '../components/typography/List.astro';
 import ListItem from '../components/typography/ListItem.astro';
 import Layout from '../layouts/Layout.astro';
 import { getRecentBooks, readShelf } from '../goodreads';
 import { getTopArtists } from '../spotify';
-import { getTraining } from '../strava';
+import { getTraining, type Training } from '../strava';
 
 const games = [
   {
@@ -34,7 +35,7 @@ const [books, artists, training] = await Promise.all([
     refreshToken: import.meta.env.SPOTIFY_REFRESH_TOKEN,
   }),
   process.env.NETLIFY
-    ? JSON.parse(process.env.NOW_TRAINING ?? 'null')
+    ? (JSON.parse(process.env.NOW_TRAINING ?? 'null') as Training | null)
     : getTraining({
         clientId: import.meta.env.STRAVA_CLIENT_ID,
         clientSecret: import.meta.env.STRAVA_CLIENT_SECRET,
@@ -60,13 +61,20 @@ const [books, artists, training] = await Promise.all([
     <>
       <H3>Training...</H3>
       <dl class="grid max-w-lg grid-cols-3 gap-4 sm:gap-8">
-        {[
-          ['Running', `${training.runningMiles} mi`],
-          ['Walking', `${training.walkingMiles} mi`],
-          ['Moving time', training.movingTime],
-        ].map(([label, value]) => <div>
+        {(
+          [
+            ['Running', `${training.runningMiles} mi`, 'runningMiles'],
+            ['Walking', `${training.walkingMiles} mi`, 'walkingMiles'],
+            ['Workout time', training.workoutTime, 'workoutMinutes'],
+          ] as const
+        ).map(([label, value, metric]) => <div>
           <dt class="text-sm text-gray-600 dark:text-gray-300">{label}</dt>
-          <dd class="font-bold tabular-nums sm:text-xl">{value}</dd>
+          <dd class="font-bold tabular-nums sm:text-xl">
+            {value}
+            {training.history?.length > 0 && (
+              <TrainingSparkline history={training.history} metric={metric} label={label} />
+            )}
+          </dd>
         </div>)}
       </dl>
       <p class="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">

@@ -1,0 +1,44 @@
+---
+import type { Training } from '../strava';
+
+interface Props {
+  history: Training['history'];
+  metric: 'runningMiles' | 'walkingMiles' | 'workoutMinutes';
+  label: string;
+}
+
+const { history, metric, label } = Astro.props;
+const last = history[history.length - 1];
+const gradient = `training-${metric}`;
+const points = history.map((week) => {
+  const x = 2 + (week.day / last.day) * 144;
+  const y = last[metric] ? 44 - (week[metric] / last[metric]) * 39 : 44;
+  return `${x.toFixed(2)},${y.toFixed(2)}`;
+});
+const line = `M2,44 L${points.join(' ')}`;
+---
+
+<svg
+  viewBox="0 0 150 48"
+  class="mt-2 w-full text-primary-dark dark:text-primary"
+  role="img"
+  aria-label={`Cumulative ${label.toLowerCase()} by week since January 1`}
+>
+  <defs>
+    <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="currentColor" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="currentColor" stop-opacity="0.03" />
+    </linearGradient>
+  </defs>
+  <path d={`${line} V44 Z`} fill={`url(#${gradient})`} />
+  <path
+    d={line}
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    vector-effect="non-scaling-stroke"
+  />
+  <circle cx="146" cy={last[metric] ? 5 : 44} r="3" fill="currentColor" />
+</svg>

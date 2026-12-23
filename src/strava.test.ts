@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import { getTraining } from './strava.ts';
 
 const credentials = { clientId: 'client', clientSecret: 'secret', refreshToken: 'refresh' };
-const run = { sport_type: 'Run', start_date_local: '2026-01-01T00:00:00Z', distance: 1609.344, moving_time: 600 };
+const run = { sport_type: 'Run', start_date_local: '2026-01-01T00:00:00Z', distance: 1609.344, elapsed_time: 600 };
 const now = new Date('2027-01-01T02:00:00Z'); // Still December in New York.
 
-test('counts local-year runs and walks across short pages and includes every sport in moving time', async (t) => {
+test('counts local-year runs and walks across short pages and only times workout and weight training sessions', async (t) => {
   const responses = [
     Response.json({ access_token: 'access' }),
     Response.json([
@@ -15,18 +15,24 @@ test('counts local-year runs and walks across short pages and includes every spo
       { ...run, sport_type: 'VirtualRun' },
       { ...run, sport_type: 'Walk', distance: 804.672 },
       { ...run, sport_type: 'Hike' },
-      { ...run, sport_type: 'WeightTraining', distance: 0, moving_time: 1210 },
+      { ...run, sport_type: 'Workout', distance: 0, moving_time: 1200, elapsed_time: 2990 },
+      { ...run, sport_type: 'WeightTraining', distance: 0, elapsed_time: 1210 },
     ]),
     Response.json([run, { ...run, start_date_local: '2025-12-31T23:59:59Z' }]),
     Response.json([]),
   ];
   const request = t.mock.method(globalThis, 'fetch', async () => responses.shift());
 
-  assert.deepEqual(await getTraining(credentials, now), {
+  const result = await getTraining(credentials, now);
+  assert.ok(result);
+  const { history, ...totals } = result;
+  assert.equal(history.length, 53);
+  assert.deepEqual(history.at(-1), { day: 365, runningMiles: 3, walkingMiles: 0.5, workoutMinutes: 70 });
+  assert.deepEqual(totals, {
     year: '2026',
     runningMiles: '3.0',
     walkingMiles: '0.5',
-    movingTime: '1h 10m',
+    workoutTime: '1h 10m',
   });
   const [endpoint, options] = request.mock.calls[0].arguments;
   assert.equal(endpoint, 'https://www.strava.com/oauth/token');
@@ -56,7 +62,8 @@ test('shows zero totals for a new year with no activities', async (t) => {
     year: '2027',
     runningMiles: '0.0',
     walkingMiles: '0.0',
-    movingTime: '0h 0m',
+    workoutTime: '0h 0m',
+    history: [{ day: 1, runningMiles: 0, walkingMiles: 0, workoutMinutes: 0 }],
   });
 });
 
@@ -72,12 +79,35 @@ test('includes private and followers-only walks without returning individual act
     Response.json([]),
   ];
   t.mock.method(globalThis, 'fetch', async () => responses.shift());
-  assert.deepEqual(await getTraining(credentials, now), {
+  assert.deepEqual(await getTraining(credentials, new Date('2026-01-02T12:00:00Z')), {
     year: '2026',
     runningMiles: '0.0',
     walkingMiles: '3.0',
-    movingTime: '0h 30m',
+    workoutTime: '0h 0m',
+    history: [{ day: 2, runningMiles: 0, walkingMiles: 3, workoutMinutes: 0 }],
   });
+});
+
+test('weekly series carry empty weeks forward and include the partial week in calendar order', async (t) => {
+  const responses = [
+    Response.json({ access_token: 'access' }),
+    Response.json([
+      { ...run, sport_type: 'Walk', start_date_local: '2026-01-23T12:00:00Z' },
+      { ...run, sport_type: 'WeightTraining', start_date_local: '2026-01-22T09:30:00Z' },
+      { ...run, sport_type: 'Workout', start_date_local: '2026-01-08T08:30:00Z' },
+      { ...run, sport_type: 'Ride', start_date_local: '2026-01-08T00:00:00Z' },
+    ]),
+    Response.json([{ ...run, start_date_local: '2026-01-07T23:59:59Z' }, run]),
+    Response.json([]),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift());
+  const training = await getTraining(credentials, new Date('2026-01-24T01:00:00Z'));
+  assert.deepEqual(training?.history, [
+    { day: 7, runningMiles: 2, walkingMiles: 0, workoutMinutes: 0 },
+    { day: 14, runningMiles: 2, walkingMiles: 0, workoutMinutes: 10 },
+    { day: 21, runningMiles: 2, walkingMiles: 0, workoutMinutes: 10 },
+    { day: 23, runningMiles: 2, walkingMiles: 1, workoutMinutes: 20 },
+  ]);
 });
 
 test('omits the section rather than showing incomplete totals on a failed page', async (t) => {

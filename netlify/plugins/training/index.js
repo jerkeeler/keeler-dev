@@ -6,9 +6,21 @@ export async function onPreBuild({ netlifyConfig }) {
     const store = getStore({ name: 'strava', consistency: 'strong' });
     const totals = await store.get('totals', { type: 'json' });
     const year = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date());
-    if (totals?.year !== year) return;
-    const { runningMiles, walkingMiles, movingTime } = totals;
-    netlifyConfig.build.environment.NOW_TRAINING = JSON.stringify({ year, runningMiles, walkingMiles, movingTime });
+    if (totals?.year !== year || !totals.history?.length || !totals.workoutTime) return;
+    const { runningMiles, walkingMiles, workoutTime } = totals;
+    const history = totals.history.map(({ day, runningMiles, walkingMiles, workoutMinutes }) => ({
+      day,
+      runningMiles,
+      walkingMiles,
+      workoutMinutes,
+    }));
+    netlifyConfig.build.environment.NOW_TRAINING = JSON.stringify({
+      year,
+      runningMiles,
+      walkingMiles,
+      workoutTime,
+      history,
+    });
   } catch {
     console.warn('Could not load training totals. Continuing without them.');
   }

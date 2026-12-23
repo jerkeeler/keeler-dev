@@ -7,7 +7,7 @@ import { onPreBuild } from './plugins/training/index.js';
 
 const hook = 'https://example.org/build';
 const year = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date());
-const totals = { year, runningMiles: '1.0', walkingMiles: '0.0', movingTime: '0h 10m' };
+const totals = { year, runningMiles: '1.0', walkingMiles: '0.0', workoutTime: '0h 10m' };
 
 function setup(t: TestContext) {
   const env = new Map([
@@ -29,7 +29,8 @@ function setup(t: TestContext) {
       return Response.json({ access_token: 'access', refresh_token: 'replacement' });
     if (new URL(input).searchParams.get('page') === '1') {
       return Response.json([
-        { sport_type: 'Run', start_date_local: `${year}-01-01`, moving_time: 600, distance: 1609.344 },
+        { sport_type: 'Workout', start_date_local: `${year}-01-01`, elapsed_time: 600, distance: 0 },
+        { sport_type: 'Run', start_date_local: `${year}-01-01`, elapsed_time: 600, distance: 1609.344 },
       ]);
     }
     return Response.json([]);
@@ -47,7 +48,15 @@ test('weekly job saves only totals before rebuilding and uses the rotated token 
   const { request, blobs, env } = setup(t);
   assert.equal(config.schedule, '@weekly');
   assert.equal((await scheduleDeploy()).status, 200);
-  assert.deepEqual(blobs.get('totals'), totals);
+  const { history, ...saved } = blobs.get('totals') as import('../src/strava.ts').Training;
+  assert.deepEqual(saved, totals);
+  assert.ok(history.length > 0);
+  assert.deepEqual(history[0], {
+    day: Math.min(7, history.at(-1)!.day),
+    runningMiles: 1,
+    walkingMiles: 0,
+    workoutMinutes: 10,
+  });
   assert.deepEqual(request.mock.calls[3].arguments, [hook, { method: 'POST' }]);
   const token = blobs.get('token');
   assert.ok(token instanceof ArrayBuffer);
@@ -97,11 +106,12 @@ test('only production builds receive current-year training fields', async (t) =>
   blobs.set('totals', { ...totals, year: '2000' });
   await onPreBuild(args);
   assert.deepEqual(environment, {});
-  blobs.set('totals', { ...totals, extra: 'ignored' });
+  const week = { day: 7, runningMiles: 1, walkingMiles: 0, workoutMinutes: 10 };
+  blobs.set('totals', { ...totals, extra: 'ignored', history: [{ ...week, extra: 'ignored' }] });
   process.env.CONTEXT = 'deploy-preview';
   await onPreBuild(args);
   assert.deepEqual(environment, {});
   process.env.CONTEXT = 'production';
   await onPreBuild(args);
-  assert.deepEqual(JSON.parse(environment.NOW_TRAINING), totals);
+  assert.deepEqual(JSON.parse(environment.NOW_TRAINING), { ...totals, history: [week] });
 });

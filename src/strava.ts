@@ -3,28 +3,80 @@ import { refreshAccessToken, type Credentials } from './oauth.ts';
 type Activity = {
   sport_type: string;
   start_date_local: string;
-  moving_time: number;
+  elapsed_time: number;
   distance: number;
 };
 
 const runs = new Set(['Run', 'TrailRun', 'VirtualRun']);
+const workouts = new Set(['Workout', 'WeightTraining']);
 const metersPerMile = 1609.344;
+const dayMs = 86_400_000;
+const easternDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/New_York',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+type Week = { running: number; walking: number; seconds: number };
+
+function addActivities(weeks: Week[], activities: Activity[], yearStart: number) {
+  const year = new Date(yearStart).getUTCFullYear();
+  for (const activity of activities) {
+    if (!activity.start_date_local.startsWith(`${year}-`)) continue;
+    // Use local calendar dates as UTC midnights so daylight saving never shifts a week.
+    const date = Date.parse(activity.start_date_local.slice(0, 10));
+    const index = Math.floor((date - yearStart) / (7 * dayMs));
+    const week = weeks[Math.min(index, weeks.length - 1)];
+    if (runs.has(activity.sport_type)) week.running += activity.distance;
+    if (activity.sport_type === 'Walk') week.walking += activity.distance;
+    if (workouts.has(activity.sport_type)) week.seconds += activity.elapsed_time;
+  }
+}
+
+function cumulativeTraining(year: string, days: number, weeks: Week[]) {
+  let running = 0;
+  let walking = 0;
+  let seconds = 0;
+  const history = weeks.map((week, index) => {
+    running += week.running;
+    walking += week.walking;
+    seconds += week.seconds;
+    return {
+      day: Math.min((index + 1) * 7, days),
+      runningMiles: Number((running / metersPerMile).toFixed(1)),
+      walkingMiles: Number((walking / metersPerMile).toFixed(1)),
+      workoutMinutes: Math.round(seconds / 60),
+    };
+  });
+
+  if (![running, walking, seconds].every(Number.isFinite)) throw new Error('Invalid activity totals');
+  const last = history[history.length - 1];
+  return {
+    year,
+    runningMiles: last.runningMiles.toFixed(1),
+    walkingMiles: last.walkingMiles.toFixed(1),
+    workoutTime: `${Math.floor(last.workoutMinutes / 60)}h ${last.workoutMinutes % 60}m`,
+    history,
+  };
+}
 
 export async function getTraining(credentials: Credentials, now = new Date()) {
   try {
     const token = await refreshAccessToken('strava', credentials);
     if (!token) return;
 
-    const year = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'America/New_York' }).format(now);
+    const today = easternDate.format(now);
+    const year = today.slice(0, 4);
+    const yearStart = Date.parse(`${year}-01-01`);
+    const days = (Date.parse(today) - yearStart) / dayMs + 1;
+    const weeks = Array.from({ length: Math.ceil(days / 7) }, () => ({ running: 0, walking: 0, seconds: 0 }));
     const url = new URL('https://www.strava.com/api/v3/athlete/activities');
     // Include the UTC boundary day, then use the local date of each activity.
-    url.searchParams.set('after', String(Date.UTC(Number(year) - 1, 11, 31) / 1000));
+    url.searchParams.set('after', String((yearStart - dayMs) / 1000));
     url.searchParams.set('before', String(Math.floor(now.getTime() / 1000) + 1));
     url.searchParams.set('per_page', '200');
     const signal = AbortSignal.timeout(15000);
-    let running = 0;
-    let walking = 0;
-    let seconds = 0;
 
     // Strava can return a short page before the end of the list.
     for (let page = 1; ; page++) {
@@ -34,24 +86,14 @@ export async function getTraining(credentials: Credentials, now = new Date()) {
       const activities: Activity[] = await response.json();
       if (!Array.isArray(activities)) throw new Error('Invalid activity list');
       if (!activities.length) break;
-      for (const activity of activities) {
-        if (!activity.start_date_local.startsWith(`${year}-`)) continue;
-        if (runs.has(activity.sport_type)) running += activity.distance;
-        if (activity.sport_type === 'Walk') walking += activity.distance;
-        seconds += activity.moving_time;
-      }
+      addActivities(weeks, activities, yearStart);
     }
 
-    if (![running, walking, seconds].every(Number.isFinite)) throw new Error('Invalid activity totals');
-    const minutes = Math.round(seconds / 60);
-    return {
-      year,
-      runningMiles: (running / metersPerMile).toFixed(1),
-      walkingMiles: (walking / metersPerMile).toFixed(1),
-      movingTime: `${Math.floor(minutes / 60)}h ${minutes % 60}m`,
-    };
+    return cumulativeTraining(year, days, weeks);
   } catch {
     console.warn('Strava unavailable. Omitting training totals.');
     return;
   }
 }
+
+export type Training = NonNullable<Awaited<ReturnType<typeof getTraining>>>;
