@@ -27,11 +27,11 @@ test('reads the escaped grid in shelf order and links to public books instead of
   ]);
 });
 
-test('limits the shelf to three books even if the widget returns more', () => {
+test('limits the shelf to four books even if the widget returns more', () => {
   const extra = String.raw`<img alt=\"Another\" src=\"${covers}/123l/789._SY75_.jpg\" />`;
-  const books = parseBooks(widget.replace('<\\/div>', extra.repeat(2) + '<\\/div>'));
-  assert.equal(books.length, 3);
-  assert.equal(books[2].title, 'Another');
+  const books = parseBooks(widget.replace('<\\/div>', extra.repeat(3) + '<\\/div>'));
+  assert.equal(books.length, 4);
+  assert.equal(books[3].title, 'Another');
 });
 
 test('ignores unexpected images and missing titles', () => {
@@ -39,7 +39,7 @@ test('ignores unexpected images and missing titles', () => {
   assert.deepEqual(parseBooks(invalid), []);
 });
 
-test('requests three finished books with the newest additions first', async (t) => {
+test('requests four finished books with the newest additions first', async (t) => {
   const request = t.mock.method(globalThis, 'fetch', async () => new Response(widget));
   const books = await getRecentBooks();
   assert.equal(books.length, 2);
@@ -49,7 +49,7 @@ test('requests three finished books with the newest additions first', async (t) 
   assert.equal(url.searchParams.get('shelf'), 'read');
   assert.equal(url.searchParams.get('sort'), 'date_added');
   assert.equal(url.searchParams.get('order'), 'd');
-  assert.equal(url.searchParams.get('num_books'), '3');
+  assert.equal(url.searchParams.get('num_books'), '4');
   assert.ok(url.searchParams.get('widget_id'));
   assert.ok(options?.signal instanceof AbortSignal);
 });

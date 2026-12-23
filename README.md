@@ -20,7 +20,7 @@ All commands are run from the root of the project, from a terminal:
 
 ## Now page
 
-Every build reads the three newest additions to the Goodreads Read shelf. Local and production builds request up to three top artists from Spotify for the last four weeks. The scheduled function triggers a Netlify build on Sundays at 00:00 UTC. If either service fails, the page links to the shelf or displays the manual Music links.
+Every build reads up to the four newest additions to the Goodreads Read shelf. Local and production builds request up to four top artists from Spotify for the last four weeks. The scheduled function triggers a Netlify build on Sundays at 00:00 UTC. If either service fails, the page links to the shelf or displays the manual Music links.
 
 Set `BUILD_HOOK` to the URL of the Netlify build hook targeting `main`. Select the Production context and Functions scope and mark the URL as secret. Deploy previews use the manual music links and omit Training. Keep provider credentials out of preview contexts and never upload the entire local `.env` file.
 

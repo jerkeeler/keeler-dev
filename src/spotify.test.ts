@@ -44,7 +44,7 @@ test('exchanges a local code with client authentication', async (t) => {
   assert.deepEqual(Object.fromEntries(options.body), grant);
 });
 
-test('requests three short-term artists and shows only the available results', async (t) => {
+test('requests four short-term artists and shows only the available results', async (t) => {
   const request = t.mock.method(globalThis, 'fetch', async () => Response.json({ items: [artist] }));
   request.mock.mockImplementationOnce(async () => Response.json({ access_token: 'access' }));
   assert.deepEqual(await getTopArtists(app), [
@@ -54,8 +54,20 @@ test('requests three short-term artists and shows only the available results', a
   assert.ok(refresh instanceof URLSearchParams);
   assert.deepEqual(Object.fromEntries(refresh), { grant_type: 'refresh_token', refresh_token: 'refresh' });
   const [url, options] = request.mock.calls[1].arguments;
-  assert.equal(url, 'https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=3');
+  assert.equal(url, 'https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=4');
   assert.deepEqual(options?.headers, { Authorization: 'Bearer access' });
+});
+
+test('keeps the first four artists in Spotify order when the response exceeds the limit', async (t) => {
+  const items = ['A', 'B', 'C', 'D', 'E'].map((name) => ({ ...artist, name }));
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json({ items }));
+  request.mock.mockImplementationOnce(async () => Response.json({ access_token: 'access' }));
+
+  const artists = await getTopArtists(app);
+  assert.deepEqual(
+    artists.map(({ name }) => name),
+    ['A', 'B', 'C', 'D']
+  );
 });
 
 test('keeps the artist link without a photo and drops untrusted destinations', async (t) => {

@@ -1,5 +1,7 @@
 import { refreshAccessToken, type Credentials } from './oauth.ts';
 
+const artistLimit = 4;
+
 type Artist = { name: string; url: string; image?: string };
 type SpotifyArtist = {
   name: string;
@@ -13,15 +15,18 @@ export async function getTopArtists(credentials: Credentials): Promise<Artist[]>
     const accessToken = await refreshAccessToken('spotify', credentials);
     if (!accessToken) return [];
 
-    const response = await fetch('https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=3', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      redirect: 'error',
-      signal: AbortSignal.timeout(5000),
-    });
+    const response = await fetch(
+      `https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=${artistLimit}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      }
+    );
     if (!response.ok) throw new Error(`Spotify artists request returned ${response.status}`);
     const { items }: { items: SpotifyArtist[] } = await response.json();
     return items
-      .slice(0, 3)
+      .slice(0, artistLimit)
       .filter((artist) => artist.name && artist.external_urls?.spotify?.startsWith('https://open.spotify.com/artist/'))
       .map((artist) => {
         const images = artist.images?.filter((image) => image.url.startsWith('https://i.scdn.co/image/')) ?? [];

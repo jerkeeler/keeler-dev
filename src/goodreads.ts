@@ -1,6 +1,7 @@
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
 
+const bookLimit = 4;
 const userId = '185271518';
 const shelfQuery = 'shelf=read&sort=date_added&order=d';
 const coverBase = 'https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/';
@@ -34,12 +35,12 @@ export function parseBooks(widget: string): Book[] {
       url: `https://www.goodreads.com/book/show/${bookId}`,
     });
   });
-  return books.slice(0, 3);
+  return books.slice(0, bookLimit);
 }
 
 export async function getRecentBooks(): Promise<Book[]> {
   const url = new URL(`https://www.goodreads.com/review/grid_widget/${userId}?${shelfQuery}`);
-  url.searchParams.set('num_books', '3');
+  url.searchParams.set('num_books', String(bookLimit));
   // Goodreads caches the shelf by widget ID.
   url.searchParams.set('widget_id', String(Date.now()));
 
