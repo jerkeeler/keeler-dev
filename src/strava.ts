@@ -7,8 +7,18 @@ type Activity = {
   distance: number;
 };
 
+// Strava flags trainer rides and treadmill runs separately from their sport type.
 const runs = new Set(['Run', 'TrailRun', 'VirtualRun']);
-const rides = new Set(['Ride', 'GravelRide', 'MountainBikeRide', 'VirtualRide', 'EBikeRide', 'EMountainBikeRide']);
+const rides = new Set([
+  'Ride',
+  'GravelRide',
+  'MountainBikeRide',
+  'VirtualRide',
+  'EBikeRide',
+  'EMountainBikeRide',
+  'Handcycle',
+  'Velomobile',
+]);
 const workouts = new Set(['Workout', 'WeightTraining']);
 const metersPerMile = 1609.344;
 const dayMs = 86_400_000;

@@ -11,8 +11,8 @@ const { year, history } = Astro.props.training;
 const current = trainingSnapshot(Number(year), history[history.length - 1]);
 const metrics = [
   ['Running', 'runningMiles'],
-  ['Walk', 'walkingMiles'],
-  ['Bicycling', 'bicyclingMiles'],
+  ['Walking', 'walkingMiles'],
+  ['Cycling', 'bicyclingMiles'],
   ['Workout time', 'workoutMinutes'],
 ] as const;
 ---

@@ -119,22 +119,56 @@ test('weekly series carry empty weeks forward and include the partial week in ca
   ]);
 });
 
-test('sums ride variants before rounding and keeps cycling separate from other metrics', async (t) => {
-  const rides = ['Ride', 'GravelRide', 'MountainBikeRide', 'VirtualRide', 'EBikeRide', 'EMountainBikeRide'];
+test('sums all cycling types before rounding and keeps other sports separate', async (t) => {
   const responses = [
     Response.json({ access_token: 'access' }),
-    Response.json(rides.map((sport_type) => ({ ...run, sport_type, distance: 800, private: true }))),
+    Response.json(
+      [
+        'Ride',
+        'GravelRide',
+        'MountainBikeRide',
+        'VirtualRide',
+        'EBikeRide',
+        'EMountainBikeRide',
+        'Handcycle',
+        'Velomobile',
+      ].map((sport_type) => ({ ...run, sport_type, distance: 750, private: true }))
+    ),
     Response.json([
       { ...run, sport_type: 'Ride', start_date_local: '2025-12-31T23:59:59Z' },
       { ...run, sport_type: 'Sail' },
+      { ...run, sport_type: 'VirtualRow' },
+      { ...run, sport_type: 'Wheelchair' },
     ]),
     Response.json([]),
   ];
   t.mock.method(globalThis, 'fetch', async () => responses.shift());
   const training = await getTraining(credentials, new Date('2026-01-02T12:00:00Z'));
-  assert.equal(training?.bicyclingMiles, '3.0');
+  assert.equal(training?.bicyclingMiles, '3.7');
   assert.deepEqual(training?.history, [
-    { day: 2, runningMiles: 0, walkingMiles: 0, bicyclingMiles: 3, workoutMinutes: 0 },
+    { day: 2, runningMiles: 0, walkingMiles: 0, bicyclingMiles: 3.7, workoutMinutes: 0 },
+  ]);
+});
+
+test('includes trainer rides and treadmill runs alongside outdoor and virtual distances exactly once', async (t) => {
+  const responses = [
+    Response.json({ access_token: 'access' }),
+    Response.json([
+      { ...run, trainer: true },
+      { ...run, sport_type: 'Ride', trainer: true },
+      { ...run, sport_type: 'VirtualRun', trainer: true },
+      { ...run, sport_type: 'VirtualRide', trainer: true },
+      { ...run, sport_type: 'VirtualRow', trainer: true },
+      { ...run, sport_type: 'Ride', trainer: false },
+      { ...run, sport_type: 'TrailRun' },
+      run,
+    ]),
+    Response.json([]),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift());
+  const training = await getTraining(credentials, new Date('2026-01-02T12:00:00Z'));
+  assert.deepEqual(training?.history, [
+    { day: 2, runningMiles: 4, walkingMiles: 0, bicyclingMiles: 3, workoutMinutes: 0 },
   ]);
 });
 
