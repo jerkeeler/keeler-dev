@@ -20,7 +20,9 @@ All commands are run from the root of the project, from a terminal:
 
 ## Now page
 
-Every build reads up to the four newest additions to the Goodreads Read shelf. Local and production builds request up to 50 recent Spotify plays. Music shows the latest track from each of four distinct lead artists, newest first. If fewer artists are available, other recent tracks fill the gaps without repeating songs. The scheduled function triggers a Netlify build on Sundays at 00:00 UTC. If Goodreads fails, the page links to the shelf. If Spotify returns fewer than four usable songs or fails, the page fills open spots from the fallback tracks in `src/spotify.ts`.
+Every build reads up to the four newest additions to the Goodreads Read shelf. The scheduled function triggers a Netlify build on Sundays at 00:00 UTC. If Goodreads fails, the page links to the shelf.
+
+Local and production builds show up to four top Spotify artists from the last four weeks in rank order. If fewer than four qualify, the page fills the remaining spots with the newest distinct songs from up to 50 recent plays. A top artist can also appear on a song. If spots remain, the page uses the fallback tracks in `src/spotify.ts`.
 
 Set `BUILD_HOOK` to the URL of the Netlify build hook targeting `main`. Select the Production context and Functions scope and mark the URL as secret. Deploy previews use the fallback tracks and omit Training. Keep provider credentials out of preview contexts and never upload the entire local `.env` file.
 
@@ -28,8 +30,8 @@ Set `BUILD_HOOK` to the URL of the Netlify build hook targeting `main`. Select t
 
 1. Create a personal Web API app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) with a Premium account. Set the redirect URI to `http://127.0.0.1:8888/callback`.
 2. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in the gitignored root `.env`.
-3. Run `npm run spotify:auth` and open the URL it prints. Approve `user-read-recently-played` within five minutes. The loopback callback saves `SPOTIFY_REFRESH_TOKEN` in `.env`.
-4. Run `npm run build` and `npm run preview` to check `/now/`. The song titles, lead artists, links, and album covers in the generated page will be public after deployment.
+3. Run `npm run spotify:auth` and open the URL it prints. Approve `user-top-read` and `user-read-recently-played` within five minutes. The loopback callback saves `SPOTIFY_REFRESH_TOKEN` in `.env`.
+4. Run `npm run build` and `npm run preview` to check `/now/`. Artist names, artist photos, song titles, links, and album covers in the generated page will be public after deployment.
 5. Copy only those three Spotify variables to [Netlify](https://app.netlify.com/projects/keeler-dev/configuration/env). Use the Production context and Builds scope. Mark the client secret and refresh token as secret. Never prefix these variables with `PUBLIC_`.
 
 [Spotify refresh tokens](https://developer.spotify.com/personal/documentation/web-api/concepts/refresh-tokens) expire after 180 days. Repeat step 3 and update the Netlify refresh token before rebuilding. Local builds save a replacement token if Spotify rotates it early. Hosted builds can only log a warning when this happens, so reconnect and update the Netlify token if you see that warning.

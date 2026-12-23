@@ -8,7 +8,7 @@ import NowGrid from '../components/NowGrid.astro';
 import TrainingSection from '../components/Training.astro';
 import Layout from '../layouts/Layout.astro';
 import { getRecentBooks, readShelf } from '../goodreads';
-import { getRecentTracks, musicGrid } from '../spotify';
+import { getMusic, musicGrid } from '../spotify';
 import { getTraining, type Training } from '../strava';
 
 const games = [
@@ -38,9 +38,9 @@ const games = [
   },
 ];
 
-const [books, tracks, training] = await Promise.all([
+const [books, music, training] = await Promise.all([
   getRecentBooks(),
-  getRecentTracks({
+  getMusic({
     clientId: getSecret('SPOTIFY_CLIENT_ID'),
     clientSecret: getSecret('SPOTIFY_CLIENT_SECRET'),
     refreshToken: getSecret('SPOTIFY_REFRESH_TOKEN'),
@@ -53,7 +53,6 @@ const [books, tracks, training] = await Promise.all([
         refreshToken: getSecret('STRAVA_REFRESH_TOKEN'),
       }),
 ]);
-const music = musicGrid(tracks);
 ---
 
 <Layout title="Now" description="Keeler's now page. Recent reads, games, music, and life updates.">
@@ -77,9 +76,9 @@ const music = musicGrid(tracks);
   )}
 
   <H3>Music...</H3>
-  <NowGrid media="music" items={music} />
+  <NowGrid media="music" items={musicGrid(music)} />
   <p class="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-    {tracks.length === music.length ? 'Recently played on' : 'Listen on'}
+    Listen on
     <a href="https://open.spotify.com/" class="shrink-0 hover:opacity-75">
       <img src="/spotify.svg" alt="Spotify" width="80" height="22" class="dark:invert" />
     </a>

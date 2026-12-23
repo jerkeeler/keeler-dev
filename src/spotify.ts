@@ -1,18 +1,20 @@
 import { refreshAccessToken, type Credentials } from './oauth.ts';
 
-const trackLimit = 4;
-type Track = { title: string; subtitle: string; url: string; image: string };
+const musicLimit = 4;
+type MusicItem = { title: string; subtitle: string; url: string; image: string };
+type Image = { url: string; width: number };
+type Artist = { name: string; external_urls: { spotify: string }; images: Image[] };
 type Play = {
   played_at: string;
   track: {
     name: string;
     artists: { id: string; name: string }[];
     external_urls: { spotify: string };
-    album: { images: { url: string; width: number }[] };
+    album: { images: Image[] };
   } | null;
 };
 
-const fallbackTracks: Track[] = [
+const fallbackTracks: MusicItem[] = [
   {
     title: 'Misery Business',
     subtitle: 'Paramore',
@@ -39,57 +41,61 @@ const fallbackTracks: Track[] = [
   },
 ];
 
-export function musicGrid(tracks: Track[]): Track[] {
-  const urls = new Set(tracks.map(({ url }) => url));
-  return [...tracks, ...fallbackTracks.filter(({ url }) => !urls.has(url))].slice(0, trackLimit);
+export function musicGrid(items: MusicItem[]): MusicItem[] {
+  const urls = new Set(items.map(({ url }) => url));
+  return [...items, ...fallbackTracks.filter(({ url }) => !urls.has(url))].slice(0, musicLimit);
 }
 
-function selectTracks(plays: Play[]): Track[] {
-  const tracks = new Map<string, Track>();
-  const artists = new Set<string>();
-  const selected = new Set<string>();
-
-  for (const { track } of plays.sort((a, b) => Date.parse(b.played_at) - Date.parse(a.played_at))) {
-    const artist = track?.artists?.[0];
-    const url = track?.external_urls?.spotify;
-    if (!track?.name || !artist?.id || !artist.name) continue;
-    if (!url?.startsWith('https://open.spotify.com/track/') || tracks.has(url)) continue;
-
-    const images = track.album?.images?.filter(({ url }) => url.startsWith('https://i.scdn.co/image/'));
-    const image = images?.findLast(({ width }) => width >= 300) ?? images?.[0];
-    if (!image) continue;
-
-    tracks.set(url, { title: track.name, subtitle: artist.name, url, image: image.url });
-    if (artists.has(artist.id)) continue;
-    artists.add(artist.id);
-    selected.add(url);
-    if (selected.size === trackLimit) break;
-  }
-
-  // Fill any gaps with repeat artists, then restore playback order.
-  for (const url of tracks.keys()) {
-    if (selected.size === trackLimit) break;
-    selected.add(url);
-  }
-  return [...tracks.values()].filter(({ url }) => selected.has(url));
+function artwork(images: Image[] = []) {
+  const trusted = images.filter(({ url }) => url.startsWith('https://i.scdn.co/image/'));
+  return (trusted.findLast(({ width }) => width >= 300) ?? trusted[0])?.url;
 }
 
-export async function getRecentTracks(credentials: Credentials): Promise<Track[]> {
-  if (process.env.NETLIFY && process.env.CONTEXT !== 'production') return [];
+async function fetchItems<T>(path: string, accessToken: string): Promise<T[]> {
   try {
-    const accessToken = await refreshAccessToken('spotify', credentials);
-    if (!accessToken) return [];
-
-    const response = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=50', {
+    const response = await fetch(`https://api.spotify.com/v1/me/${path}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) throw new Error(`Spotify playback request returned ${response.status}`);
-    const { items }: { items: Play[] } = await response.json();
-    return selectTracks(items);
+    if (!response.ok) throw new Error(`Spotify request returned ${response.status}`);
+    const { items } = await response.json();
+    return Array.isArray(items) ? items : [];
   } catch {
-    console.warn('Spotify unavailable. Using the fallback tracks.');
+    console.warn(`Could not load Spotify ${path}.`);
     return [];
   }
+}
+
+export async function getMusic(credentials: Credentials): Promise<MusicItem[]> {
+  if (process.env.NETLIFY && process.env.CONTEXT !== 'production') return [];
+  const music = new Map<string, MusicItem>();
+  try {
+    const token = await refreshAccessToken('spotify', credentials);
+    if (!token) return [];
+
+    const artists = await fetchItems<Artist>(`top/artists?time_range=short_term&limit=${musicLimit}`, token);
+    for (const artist of artists) {
+      const url = artist?.external_urls?.spotify;
+      if (!artist?.name || !url?.startsWith('https://open.spotify.com/artist/')) continue;
+      const image = artwork(artist.images);
+      if (!image) continue;
+      music.set(url, { title: artist.name, subtitle: 'Top artist · 4 weeks', url, image });
+      if (music.size === musicLimit) return [...music.values()];
+    }
+
+    const plays = await fetchItems<Play>('player/recently-played?limit=50', token);
+    for (const { track } of plays.sort((a, b) => Date.parse(b.played_at) - Date.parse(a.played_at))) {
+      const artist = track?.artists?.[0]?.name;
+      const url = track?.external_urls?.spotify;
+      if (!track?.name || !artist || !url?.startsWith('https://open.spotify.com/track/')) continue;
+      const image = artwork(track.album?.images);
+      if (!image) continue;
+      music.set(url, { title: track.name, subtitle: artist, url, image });
+      if (music.size === musicLimit) break;
+    }
+  } catch {
+    console.warn('Spotify unavailable. Using the fallback tracks.');
+  }
+  return [...music.values()];
 }
