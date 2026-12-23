@@ -8,12 +8,14 @@ type SpotifyArtist = {
 };
 
 export async function getTopArtists(credentials: Credentials): Promise<Artist[]> {
+  if (process.env.NETLIFY && process.env.CONTEXT !== 'production') return [];
   try {
     const accessToken = await refreshAccessToken('spotify', credentials);
     if (!accessToken) return [];
 
     const response = await fetch('https://api.spotify.com/v1/me/top/artists?time_range=short_term&limit=3', {
       headers: { Authorization: `Bearer ${accessToken}` },
+      redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error(`Spotify artists request returned ${response.status}`);

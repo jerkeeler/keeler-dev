@@ -29,7 +29,13 @@ export async function requestTokens(provider: Provider, app: App, grant: Record<
     body.set('client_id', app.clientId);
     body.set('client_secret', app.clientSecret);
   }
-  const response = await fetch(endpoint, { method: 'POST', headers, body, signal: AbortSignal.timeout(5000) });
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body,
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
   if (!response.ok) throw new Error(`${provider} token request returned ${response.status}`);
   const tokens = await response.json();
   if (!tokens.access_token) throw new Error('Missing access token');

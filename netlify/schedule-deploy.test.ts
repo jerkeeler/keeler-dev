@@ -57,7 +57,8 @@ test('weekly job saves only totals before rebuilding and uses the rotated token 
     walkingMiles: 0,
     workoutMinutes: 10,
   });
-  assert.deepEqual(request.mock.calls[3].arguments, [hook, { method: 'POST' }]);
+  assert.equal(request.mock.calls[3].arguments[0], hook);
+  assert.equal(request.mock.calls[3].arguments[1]?.method, 'POST');
   const token = blobs.get('token');
   assert.ok(token instanceof ArrayBuffer);
   assert.ok(!Buffer.from(token).includes('replacement'));
@@ -91,10 +92,31 @@ test('a missing Strava configuration leaves the weekly hook intact and reports h
   env.delete('STRAVA_CLIENT_SECRET');
   request.mock.mockImplementationOnce(async () => new Response(null, { status: 500 }));
   assert.equal((await scheduleDeploy()).status, 502);
-  assert.deepEqual(request.mock.calls[0].arguments, [hook, { method: 'POST' }]);
+  assert.equal(request.mock.calls[0].arguments[0], hook);
+  assert.equal(request.mock.calls[0].arguments[1]?.method, 'POST');
   env.delete('BUILD_HOOK');
   assert.equal((await scheduleDeploy()).status, 500);
   assert.equal(request.mock.callCount(), 1);
+});
+
+test('keeps tokens and build hook URLs out of logs and responses on network errors', async (t) => {
+  const { request } = setup(t);
+  const warn = t.mock.method(console, 'warn', () => {});
+  const error = t.mock.method(console, 'error', () => {});
+  request.mock.mockImplementation(async () => {
+    throw new Error(`Sensitive token error at ${hook}`);
+  });
+  const response = await scheduleDeploy();
+  assert.equal(response.status, 502);
+  assert.equal(await response.text(), '');
+  assert.deepEqual(
+    warn.mock.calls.map((call) => call.arguments),
+    [['Strava unavailable. Omitting training totals.']]
+  );
+  assert.deepEqual(
+    error.mock.calls.map((call) => call.arguments),
+    [['Could not reach the build hook.']]
+  );
 });
 
 test('only production builds receive current-year training fields', async (t) => {

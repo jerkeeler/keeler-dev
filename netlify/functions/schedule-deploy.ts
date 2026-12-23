@@ -48,10 +48,13 @@ export default async function scheduleDeploy() {
   } catch {
     console.warn('Could not update Strava totals. Continuing the weekly build.');
   }
-  const response = await fetch(hook, { method: 'POST' });
-  if (!response.ok) {
+  try {
+    const response = await fetch(hook, { method: 'POST', signal: AbortSignal.timeout(10000) });
+    if (response.ok) return new Response(null, { status: 200 });
     console.error(`Build hook returned ${response.status}`);
-    return new Response(null, { status: 502 });
+  } catch {
+    // Network exceptions can include the secret hook URL.
+    console.error('Could not reach the build hook.');
   }
-  return new Response(null, { status: 200 });
+  return new Response(null, { status: 502 });
 }

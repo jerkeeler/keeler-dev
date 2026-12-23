@@ -1,4 +1,5 @@
 ---
+import { getSecret } from 'astro:env/server';
 import H1 from '../components/typography/H1.astro';
 import H3 from '../components/typography/H3.astro';
 import P from '../components/typography/P.astro';
@@ -30,16 +31,16 @@ const games = [
 const [books, artists, training] = await Promise.all([
   getRecentBooks(),
   getTopArtists({
-    clientId: import.meta.env.SPOTIFY_CLIENT_ID,
-    clientSecret: import.meta.env.SPOTIFY_CLIENT_SECRET,
-    refreshToken: import.meta.env.SPOTIFY_REFRESH_TOKEN,
+    clientId: getSecret('SPOTIFY_CLIENT_ID'),
+    clientSecret: getSecret('SPOTIFY_CLIENT_SECRET'),
+    refreshToken: getSecret('SPOTIFY_REFRESH_TOKEN'),
   }),
   process.env.NETLIFY
     ? (JSON.parse(process.env.NOW_TRAINING ?? 'null') as Training | null)
     : getTraining({
-        clientId: import.meta.env.STRAVA_CLIENT_ID,
-        clientSecret: import.meta.env.STRAVA_CLIENT_SECRET,
-        refreshToken: import.meta.env.STRAVA_REFRESH_TOKEN,
+        clientId: getSecret('STRAVA_CLIENT_ID'),
+        clientSecret: getSecret('STRAVA_CLIENT_SECRET'),
+        refreshToken: getSecret('STRAVA_REFRESH_TOKEN'),
       }),
 ]);
 ---

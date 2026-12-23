@@ -81,7 +81,11 @@ export async function getTraining(credentials: Credentials, now = new Date()) {
     // Strava can return a short page before the end of the list.
     for (let page = 1; ; page++) {
       url.searchParams.set('page', String(page));
-      const response = await fetch(url.href, { headers: { Authorization: `Bearer ${token}` }, signal });
+      const response = await fetch(url.href, {
+        headers: { Authorization: `Bearer ${token}` },
+        redirect: 'error',
+        signal,
+      });
       if (!response.ok) throw new Error(`Strava returned ${response.status}`);
       const activities: Activity[] = await response.json();
       if (!Array.isArray(activities)) throw new Error('Invalid activity list');

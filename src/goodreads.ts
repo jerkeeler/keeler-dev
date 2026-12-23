@@ -49,8 +49,8 @@ export async function getRecentBooks(): Promise<Book[]> {
     const books = parseBooks(await response.text());
     if (!books.length) throw new Error('No book covers found');
     return books;
-  } catch (error) {
-    console.warn('Could not load recent books from Goodreads. Linking to the shelf instead.', error);
+  } catch {
+    console.warn('Could not load recent books from Goodreads. Linking to the shelf instead.');
     return [];
   }
 }

@@ -35,6 +35,7 @@ test('exchanges a local code with client authentication', async (t) => {
   const [url, options] = request.mock.calls[0].arguments;
   assert.equal(url, 'https://accounts.spotify.com/api/token');
   assert.equal(options?.method, 'POST');
+  assert.equal(options?.redirect, 'error');
   assert.equal(
     new Headers(options?.headers).get('Authorization'),
     'Basic ' + Buffer.from('client:secret').toString('base64')
@@ -78,4 +79,29 @@ test('uses the manual links for unconfigured, expired and unavailable accounts',
   request.mock.mockImplementationOnce(async () => Response.json({ access_token: 'access' }));
   assert.deepEqual(await getTopArtists(app), []);
   assert.equal(warn.mock.callCount(), 2);
+});
+
+test('never requests user data in a Netlify deploy preview', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 400 }));
+  const { NETLIFY, CONTEXT } = process.env;
+  try {
+    process.env.NETLIFY = 'true';
+    process.env.CONTEXT = 'deploy-preview';
+    assert.deepEqual(await getTopArtists(app), []);
+    assert.equal(request.mock.callCount(), 0);
+  } finally {
+    if (NETLIFY === undefined) delete process.env.NETLIFY;
+    else process.env.NETLIFY = NETLIFY;
+    if (CONTEXT === undefined) delete process.env.CONTEXT;
+    else process.env.CONTEXT = CONTEXT;
+  }
+});
+
+test('keeps sensitive provider exceptions out of Spotify build warnings', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new Error('Sensitive token error');
+  });
+  assert.deepEqual(await getTopArtists(app), []);
+  assert.deepEqual(warn.mock.calls[0].arguments, ['Spotify unavailable. Using the manual Music links.']);
 });

@@ -61,8 +61,11 @@ test('lets the page fall back to the shelf on HTTP, markup, and network failures
   request.mock.mockImplementation(async () => new Response('<html>Sign in</html>'));
   assert.deepEqual(await getRecentBooks(), []);
   request.mock.mockImplementation(async () => {
-    throw new Error('Timeout');
+    throw new Error('Sensitive upstream error');
   });
   assert.deepEqual(await getRecentBooks(), []);
   assert.equal(warn.mock.callCount(), 3);
+  for (const call of warn.mock.calls) {
+    assert.deepEqual(call.arguments, ['Could not load recent books from Goodreads. Linking to the shelf instead.']);
+  }
 });
