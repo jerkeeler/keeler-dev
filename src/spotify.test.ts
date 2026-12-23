@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { getTopArtists, requestTokens, saveRefreshToken } from './spotify.ts';
+import { getTopArtists } from './spotify.ts';
+import { requestTokens, saveRefreshToken } from './oauth.ts';
 
 const app = { clientId: 'client', clientSecret: 'secret', refreshToken: 'refresh' };
 const artist = {
@@ -16,20 +17,28 @@ const artist = {
 test('authorization stores a single refresh token and preserves other settings', async () => {
   const file = join(await mkdtemp(join(tmpdir(), 'spotify-test-')), '.env');
   await writeFile(file, 'SITE_URL=example.org');
-  await saveRefreshToken('first', file);
-  await saveRefreshToken('second', file);
-  assert.equal(await readFile(file, 'utf8'), 'SITE_URL=example.org\nSPOTIFY_REFRESH_TOKEN=second\n');
+  saveRefreshToken('spotify', 'first', file);
+  saveRefreshToken('strava', 'other', file);
+  saveRefreshToken('spotify', 'second', file);
+  assert.throws(() => saveRefreshToken('strava', 'invalid\nOTHER=value', file));
+  assert.equal(
+    await readFile(file, 'utf8'),
+    'SITE_URL=example.org\nSPOTIFY_REFRESH_TOKEN=second\n\nSTRAVA_REFRESH_TOKEN=other\n'
+  );
 });
 
 test('exchanges a local code with client authentication', async (t) => {
   const tokens = { access_token: 'access', refresh_token: 'refresh' };
   const request = t.mock.method(globalThis, 'fetch', async () => Response.json(tokens));
   const grant = { grant_type: 'authorization_code', code: 'code', redirect_uri: 'http://127.0.0.1:8888/callback' };
-  assert.deepEqual(await requestTokens(app, grant), tokens);
+  assert.deepEqual(await requestTokens('spotify', app, grant), tokens);
   const [url, options] = request.mock.calls[0].arguments;
   assert.equal(url, 'https://accounts.spotify.com/api/token');
   assert.equal(options?.method, 'POST');
-  assert.deepEqual(options?.headers, { Authorization: 'Basic ' + Buffer.from('client:secret').toString('base64') });
+  assert.equal(
+    new Headers(options?.headers).get('Authorization'),
+    'Basic ' + Buffer.from('client:secret').toString('base64')
+  );
   assert.ok(options?.body instanceof URLSearchParams);
   assert.deepEqual(Object.fromEntries(options.body), grant);
 });

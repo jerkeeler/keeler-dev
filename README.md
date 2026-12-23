@@ -32,6 +32,14 @@ Every build reads the three newest additions to the Goodreads Read shelf and req
 
 [Spotify refresh tokens](https://developer.spotify.com/personal/documentation/web-api/concepts/refresh-tokens) expire after 180 days. Repeat step 3 and update the Netlify refresh token before rebuilding. Local builds save a replacement token if Spotify rotates it early. Hosted builds can only log a warning when this happens, so reconnect and update the Netlify token if you see that warning.
 
+### Preview Strava locally
+
+1. Create a single-athlete app in [Strava API settings](https://www.strava.com/settings/api) with callback domain `localhost`.
+2. Set `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in the root `.env`. Run `npm run strava:auth`, open the URL it prints, and grant `activity:read`. The callback saves `STRAVA_REFRESH_TOKEN`. Keep these variables local.
+3. Run `npm run build` and `npm run preview` on loopback. The local `dist/now/index.html` contains personal totals. Keep that build private. Netlify builds skip the Strava connection because [Strava limits display to the authenticated athlete](https://www.strava.com/legal/api_policy).
+
+Training uses the current Eastern calendar year and each activity's local start date. Running includes trail and virtual runs. Walking excludes hikes. Moving time includes all sports. The read scope excludes Only You activities. If any page fails to load, the section stays hidden.
+
 ## Like notifications
 
 The production `like` function sends one email per IP address per post, on the first like. It uses the existing IP record to deduplicate clicks. The email includes the post link and total likes. Resend never receives the visitor's IP address or its hash.

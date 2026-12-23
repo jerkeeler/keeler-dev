@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, test } from 'node:test';
+
+import { getTraining } from './strava.ts';
+
+const credentials = { clientId: 'client', clientSecret: 'secret', refreshToken: 'refresh' };
+const run = { sport_type: 'Run', start_date_local: '2026-01-01T00:00:00Z', distance: 1609.344, moving_time: 600 };
+const now = new Date('2027-01-01T02:00:00Z'); // Still December in New York.
+
+const netlify = process.env.NETLIFY;
+beforeEach(() => {
+  delete process.env.NETLIFY;
+});
+afterEach(() => {
+  if (netlify === undefined) delete process.env.NETLIFY;
+  else process.env.NETLIFY = netlify;
+});
+
+test('counts local-year runs and walks across short pages and includes every sport in moving time', async (t) => {
+  const responses = [
+    Response.json({ access_token: 'access' }),
+    Response.json([
+      { ...run, sport_type: 'TrailRun' },
+      { ...run, sport_type: 'VirtualRun' },
+      { ...run, sport_type: 'Walk', distance: 804.672 },
+      { ...run, sport_type: 'Hike' },
+      { ...run, sport_type: 'WeightTraining', distance: 0, moving_time: 1210 },
+    ]),
+    Response.json([run, { ...run, start_date_local: '2025-12-31T23:59:59Z' }]),
+    Response.json([]),
+  ];
+  const request = t.mock.method(globalThis, 'fetch', async () => responses.shift());
+
+  assert.deepEqual(await getTraining(credentials, now), {
+    year: '2026',
+    runningMiles: '3.0',
+    walkingMiles: '0.5',
+    movingTime: '1h 10m',
+  });
+  const [endpoint, options] = request.mock.calls[0].arguments;
+  assert.equal(endpoint, 'https://www.strava.com/oauth/token');
+  assert.ok(options?.body instanceof URLSearchParams);
+  assert.deepEqual(Object.fromEntries(options.body), {
+    client_id: 'client',
+    client_secret: 'secret',
+    grant_type: 'refresh_token',
+    refresh_token: 'refresh',
+  });
+  const pages = request.mock.calls.slice(1).map(({ arguments: [url] }) => new URL(String(url)));
+  assert.deepEqual(
+    pages.map((url) => url.searchParams.get('page')),
+    ['1', '2', '3']
+  );
+  assert.equal(pages[0].pathname, '/api/v3/athlete/activities');
+  assert.equal(pages[0].searchParams.get('per_page'), '200');
+  assert.equal(pages[0].searchParams.get('after'), String(Date.UTC(2025, 11, 31) / 1000));
+  assert.equal(pages[0].searchParams.get('before'), String(now.getTime() / 1000 + 1));
+  assert.deepEqual(request.mock.calls[1].arguments[1]?.headers, { Authorization: 'Bearer access' });
+});
+
+test('shows zero totals for a new year with no activities', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json([]));
+  request.mock.mockImplementationOnce(async () => Response.json({ access_token: 'access' }));
+  assert.deepEqual(await getTraining(credentials, new Date('2027-01-01T05:00:00Z')), {
+    year: '2027',
+    runningMiles: '0.0',
+    walkingMiles: '0.0',
+    movingTime: '0h 0m',
+  });
+});
+
+test('omits the section rather than showing incomplete totals on a failed page', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 429 }));
+  request.mock.mockImplementationOnce(async () => Response.json({ access_token: 'access' }));
+  request.mock.mockImplementationOnce(async () => Response.json([run]), 1);
+  assert.equal(await getTraining(credentials, now), undefined);
+  assert.equal(request.mock.callCount(), 3);
+});
+
+test('skips Strava when unconfigured or on Netlify', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json([]));
+  assert.equal(await getTraining({}), undefined);
+  process.env.NETLIFY = 'true';
+  assert.equal(await getTraining(credentials), undefined);
+  assert.equal(request.mock.callCount(), 0);
+});
