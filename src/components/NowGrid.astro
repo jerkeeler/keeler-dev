@@ -1,26 +1,98 @@
 ---
 interface Props {
-  items: { title: string; image?: string; url: string }[];
-  shape: 'square' | 'portrait';
+  items: { title: string; image?: string; url: string; objectPosition?: string }[];
+  media: 'music' | 'book' | 'game';
 }
 
-const { items, shape } = Astro.props;
-const portrait = shape === 'portrait';
+const { items, media } = Astro.props;
 ---
 
-<ul class="grid max-w-lg grid-cols-3 gap-4 sm:gap-8">
-  {items.map(({ title, image, url }) => <li>
+<ul class="grid max-w-2xl grid-cols-2 gap-6 sm:grid-cols-4">
+  {items.map(({ title, image, url, objectPosition }) => <li>
     <a href={url} class="group block text-sm text-balance wrap-anywhere sm:text-base">
-      {image && (
-        <img
-          src={image}
-          alt=""
-          width="300"
-          height={portrait ? 450 : 300}
-          class:list={['mb-2 w-full object-contain', portrait ? 'aspect-2/3 object-[left_bottom]' : 'aspect-square']}
-        />
-      )}
+      {image && <span class:list={['artwork', media]}>
+        <img src={image} alt="" class="w-full" style={{ objectPosition }} />
+      </span>}
       <span class="underline decoration-primary decoration-2 group-hover:decoration-dashed">{title}</span>
     </a>
   </li>)}
 </ul>
+
+<style>
+  .artwork {
+    position: relative;
+    display: block;
+    margin-bottom: 0.5rem;
+    filter: drop-shadow(0 2px 2px rgb(0 0 0 / 18%));
+  }
+
+  .artwork::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 20%);
+  }
+
+  /* A ribbed hinge and a reflection across the clear lid. */
+  .music {
+    padding: 3px 3px 3px 9%;
+    border-radius: 2px;
+    background:
+      repeating-linear-gradient(90deg, #242428 0 1px, #505054 1px 2px) left / 9% 100% no-repeat,
+      #adb0b4;
+  }
+
+  .music img {
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  .music::after {
+    border: 1px solid #0005;
+    box-shadow: inset 0 0 0 1px #fffa;
+    background: linear-gradient(125deg, transparent 35%, #fff3 36%, transparent 62%);
+  }
+
+  .book {
+    border-radius: 4px 2px 2px 4px;
+    padding-bottom: 5px;
+    background: repeating-linear-gradient(#faf6eb 0 1px, #d5cfc3 1px 2px);
+    border-bottom: 2px solid #57534e;
+  }
+
+  .book img {
+    aspect-ratio: auto 5 / 8;
+    border-radius: inherit;
+  }
+
+  .book::after {
+    background: linear-gradient(90deg, #0007, #fff4 3%, #0001 5%, #0005 7%, #fff3 8%, transparent 10%);
+  }
+
+  /* Raised shoulders, side grips and a recessed bottom edge. */
+  .game {
+    border-radius: 45% 45% 5px 5px / 10% 10% 5px 5px;
+    clip-path: polygon(0 15%, 12% 15%, 12% 0, 88% 0, 88% 15%, 100% 15%, 100% 100%, 0 100%);
+    overflow: hidden;
+    background: #92959b;
+    padding: 3px 3px 7%;
+  }
+
+  .game img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+
+  .game::after {
+    --grip: repeating-linear-gradient(#fff4 0 1px, #0004 1px 3px, transparent 3px 5px);
+    background:
+      var(--grip) left 24% / 10% 32% no-repeat,
+      var(--grip) right 24% / 10% 32% no-repeat,
+      linear-gradient(#292b30, #53565c) center bottom / 74% 5% no-repeat;
+    box-shadow:
+      inset 0 2px 2px #fff7,
+      inset 0 -2px 3px #0006;
+  }
+</style>
