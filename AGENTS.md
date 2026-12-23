@@ -7,6 +7,11 @@
 - `netlify/functions/` contains Netlify Functions (currently `schedule-deploy.cjs`).
 - Build output goes to `dist/`.
 
+## Now Page Artwork
+
+- Keep game covers and all other artwork on `/now` in the tens of kilobytes per image. Resize and compress images or request a small variant from the provider.
+- Before committing, verify that each image stays under 100 KB in the browser's Network panel and check the crop on desktop and mobile.
+
 ## Build, Test, and Development Commands
 
 - `npm install` installs dependencies.
