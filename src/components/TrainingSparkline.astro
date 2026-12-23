@@ -1,26 +1,24 @@
 ---
-import type { Training } from '../strava';
+import { chartPoint, chartWidth, type Metric, type Week } from './trainingChart';
 
 interface Props {
-  history: Training['history'];
-  metric: 'runningMiles' | 'walkingMiles' | 'workoutMinutes';
+  history: Week[];
+  metric: Metric;
   label: string;
 }
 
 const { history, metric, label } = Astro.props;
 const last = history[history.length - 1];
 const gradient = `training-${metric}`;
-const points = history.map((week) => {
-  const x = 2 + (week.day / last.day) * 144;
-  const y = last[metric] ? 44 - (week[metric] / last[metric]) * 39 : 44;
-  return `${x.toFixed(2)},${y.toFixed(2)}`;
-});
-const line = `M2,44 L${points.join(' ')}`;
+const points = history.map((week) => chartPoint(week, last, metric));
+const end = points[points.length - 1];
+const line = `M3,44 L${points.map(({ x, y }) => `${x},${y}`).join(' ')}`;
 ---
 
 <svg
-  viewBox="0 0 150 48"
-  class="mt-2 w-full text-primary-dark dark:text-primary"
+  viewBox={`0 0 ${chartWidth} 48`}
+  class="mt-2 w-full text-primary-dark dark:text-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+  data-metric={metric}
   role="img"
   aria-label={`Cumulative ${label.toLowerCase()} by week since January 1`}
 >
@@ -40,5 +38,5 @@ const line = `M2,44 L${points.join(' ')}`;
     stroke-linejoin="round"
     vector-effect="non-scaling-stroke"
   />
-  <circle cx="146" cy={last[metric] ? 5 : 44} r="3" fill="currentColor" />
+  <circle cx={end.x} cy={end.y} r="3" fill="currentColor" />
 </svg>

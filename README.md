@@ -44,6 +44,8 @@ The build plugin passes the year, totals and cumulative weekly figures to Astro.
 
 Training uses the current Eastern calendar year and each activity's local start date. Running includes trail and virtual runs. Walking excludes hikes. Workout time sums elapsed time for `Workout` and `WeightTraining` sessions, including breaks. The sparklines start at zero on January 1 and include the current partial week. Private activities contribute to the totals and trends. The site omits individual workouts and routes. A failed Strava refresh leaves the previous totals in place. Builds omit totals from prior years.
 
+Hover, tap or drag on any sparkline to see all three totals through the nearest weekly point. Use the arrow keys to step through weeks and Home or End to jump to the first or latest point. Move the pointer away, tap outside the charts or press Escape to restore the year-to-date view.
+
 ## Like notifications
 
 The production `like` function sends one email per IP address per post, on the first like. It uses the existing IP record to deduplicate clicks. The email includes the post link and total likes. Resend never receives the visitor's IP address or its hash.
